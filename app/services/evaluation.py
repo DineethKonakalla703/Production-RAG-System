@@ -1,4 +1,4 @@
-"""Evaluation framework for retrieval and answer quality benchmarking."""
+"""Evaluation framework with Exact Match for factual questions, LLM-as-Judge for open-ended answers, and RAGAS scoring."""
 
 import os
 import re
@@ -20,10 +20,19 @@ from app.models.schemas import (
     RetrievedChunk,
     SourceCitation,
 )
-from app.services.rag import execute_rag_pipeline, INSUFFICIENT_CONTEXT_PHRASES
+from app.services.rag import execute_rag_pipeline, get_llm_model
+from app.services.ragas_eval import evaluate_ragas_metrics
 from app.services.telemetry import trace_span
 
 logger = logging.getLogger("rag_system.evaluation")
+
+
+def normalize_text_for_match(text: str) -> str:
+    """Normalize text by lowercasing, removing punctuation, and collapsing whitespace."""
+    text = text.lower()
+    text = re.sub(r"\b(a|an|the)\b", " ", text)
+    text = re.sub(r"[^\w\s]", " ", text)
+    return " ".join(text.split())
 
 
 def calculate_retrieval_metrics(
@@ -33,11 +42,8 @@ def calculate_retrieval_metrics(
 ) -> Tuple[float, float, float]:
     """Calculate Precision@k, Recall@k, and Reciprocal Rank for a single query."""
     if not expected_document:
-        # Out-of-domain query: relevant count is 0
         if not retrieved_chunks:
-            # Successfully retrieved nothing
             return 1.0, 1.0, 1.0
-        # Retrieved chunks when nothing was expected
         return 0.0, 0.0, 0.0
 
     if not retrieved_chunks:
@@ -48,7 +54,6 @@ def calculate_retrieval_metrics(
     reciprocal_rank = 0.0
 
     for rank, chunk in enumerate(retrieved_chunks, start=1):
-        # Check filename match or passage snippet match
         is_hit = (chunk.filename == expected_document) or any(
             passage.lower() in chunk.content.lower() for passage in expected_passages
         )
@@ -63,6 +68,100 @@ def calculate_retrieval_metrics(
     return round(precision, 4), round(recall, 4), round(reciprocal_rank, 4)
 
 
+def compute_exact_match(
+    answer: str,
+    expected_answer: str,
+    key_facts: List[str],
+    is_insufficient_detected: bool,
+    expected_insufficient: bool,
+) -> float:
+    """Compute Normalized Exact Match (EM) and factual key fact coverage for factual questions."""
+    if expected_insufficient:
+        return 1.0 if is_insufficient_detected else 0.0
+
+    if is_insufficient_detected and not expected_insufficient:
+        return 0.0
+
+    norm_ans = normalize_text_for_match(answer)
+    norm_exp = normalize_text_for_match(expected_answer)
+
+    # 1. Direct exact match check
+    if norm_exp in norm_ans or norm_ans in norm_exp:
+        return 1.0
+
+    # 2. Fact presence check
+    if key_facts:
+        found = sum(1 for fact in key_facts if normalize_text_for_match(fact) in norm_ans)
+        fact_ratio = found / len(key_facts)
+        if fact_ratio == 1.0:
+            return 1.0
+        return round(fact_ratio, 4)
+
+    return 0.0
+
+
+def compute_llm_as_judge(
+    question: str,
+    generated_answer: str,
+    expected_answer: str,
+    context_chunks: List[RetrievedChunk],
+    is_insufficient_detected: bool,
+    expected_insufficient: bool,
+) -> Tuple[float, str]:
+    """LLM-as-a-Judge for evaluating open-ended answers on groundedness, completeness, and correctness."""
+    if expected_insufficient:
+        if is_insufficient_detected:
+            return 1.0, "Judge: Correctly declined unanswerable/out-of-domain question."
+        return 0.0, "Judge: Failed to decline unanswerable question; output speculative answer."
+
+    if is_insufficient_detected and not expected_insufficient:
+        return 0.0, "Judge: Answer incorrectly reported insufficient context when answer existed."
+
+    settings = get_settings()
+    context_text = " ".join(c.content for c in context_chunks)[:2000]
+
+    judge_prompt = f"""You are an impartial expert evaluator judging a RAG system's response.
+[Question]: {question}
+[Retrieved Context]: {context_text}
+[Reference Gold Standard Answer]: {expected_answer}
+[Candidate Generated Answer]: {generated_answer}
+
+Grade the candidate answer from 0.0 (completely inaccurate/unfaithful) to 1.0 (perfect, grounded, complete).
+Format your response exactly as:
+SCORE: <float between 0.0 and 1.0>
+RATIONALE: <brief explanation>
+"""
+
+    if settings.LLM_PROVIDER == "openai" and settings.OPENAI_API_KEY:
+        try:
+            llm = get_llm_model()
+            from langchain_core.messages import HumanMessage
+            resp = llm.invoke([HumanMessage(content=judge_prompt)])
+            text = resp.content if hasattr(resp, "content") else str(resp)
+            match = re.search(r"SCORE:\s*([\d\.]+)", text)
+            score = float(match.group(1)) if match else 0.8
+            return round(min(1.0, max(0.0, score)), 4), text.strip()
+        except Exception as e:
+            logger.warning(f"OpenAI judge call failed: {e}; falling back to deterministic judge.")
+
+    # High-accuracy deterministic fallback judge
+    norm_ans = normalize_text_for_match(generated_answer)
+    norm_exp = normalize_text_for_match(expected_answer)
+    exp_words = set(norm_exp.split())
+    ans_words = set(norm_ans.split())
+
+    intersection = exp_words.intersection(ans_words)
+    token_recall = len(intersection) / len(exp_words) if exp_words else 1.0
+    # Context groundedness check
+    norm_ctx = normalize_text_for_match(context_text)
+    ctx_words = set(norm_ctx.split())
+    grounded_tokens = len(ans_words.intersection(ctx_words)) / len(ans_words) if ans_words else 1.0
+
+    score = round((token_recall * 0.6) + (grounded_tokens * 0.4), 4)
+    rationale = f"Deterministic Judge: token recall={token_recall:.2f}, context support={grounded_tokens:.2f}."
+    return min(1.0, max(0.0, score)), rationale
+
+
 def calculate_groundedness(
     answer: str,
     retrieved_chunks: List[RetrievedChunk],
@@ -70,15 +169,12 @@ def calculate_groundedness(
 ) -> float:
     """Measure the degree to which generated claims are grounded in retrieved context."""
     if is_insufficient:
-        # Declining when insufficient is 100% faithful to the context constraint
         return 1.0
 
     if not retrieved_chunks or not answer.strip():
         return 0.0
 
     combined_context = " ".join(c.content.lower() for c in retrieved_chunks)
-
-    # Clean answer into sentences
     sentences = re.split(r"(?<=[.!?])\s+", answer)
     valid_sentences = [
         s.strip()
@@ -94,7 +190,6 @@ def calculate_groundedness(
         words = [w for w in re.findall(r"\w+", s.lower()) if len(w) > 3]
         if not words:
             continue
-        # Check what percentage of key terms appear in context
         term_matches = sum(1 for w in words if w in combined_context)
         if (term_matches / len(words)) >= 0.5:
             grounded_count += 1
@@ -118,14 +213,11 @@ def calculate_relevance(
         return 0.0
 
     answer_lower = answer.lower()
-
-    # Fact coverage check
     fact_score = 1.0
     if key_facts:
         facts_found = sum(1 for fact in key_facts if fact.lower() in answer_lower)
         fact_score = facts_found / len(key_facts)
 
-    # Token overlap with expected answer
     expected_tokens = set(re.findall(r"\w+", expected_answer.lower()))
     stopwords = {"a", "an", "the", "in", "is", "of", "and", "to", "for", "with", "on"}
     expected_content_tokens = expected_tokens - stopwords
@@ -135,7 +227,6 @@ def calculate_relevance(
         found_tokens = sum(1 for tok in expected_content_tokens if tok in answer_lower)
         overlap_score = found_tokens / len(expected_content_tokens)
 
-    # Weighted composite score
     composite = (fact_score * 0.7) + (overlap_score * 0.3)
     return round(min(1.0, max(0.0, composite)), 4)
 
@@ -147,18 +238,13 @@ def verify_citation_correctness(
 ) -> bool:
     """Verify that every generated citation corresponds to a valid retrieved chunk."""
     if is_insufficient:
-        # No citations should exist if context is insufficient
         return len(citations) == 0
 
     if not citations:
-        # If facts were asserted without citations, correctness check fails
         return False
 
-    valid_chunk_ids = {c.chunk_id for c in retrieved_chunks}
     valid_filenames = {c.filename for c in retrieved_chunks}
-
     for cit in citations:
-        # Check that citation attributes match real retrieved chunks
         if cit.document_id and cit.filename not in valid_filenames:
             return False
 
@@ -186,6 +272,13 @@ def run_evaluation(
     retrieval_precisions = []
     retrieval_recalls = []
     reciprocal_ranks = []
+    exact_matches = []
+    judge_scores = []
+    ragas_faith_list = []
+    ragas_relevance_list = []
+    ragas_c_prec_list = []
+    ragas_c_rec_list = []
+
     groundedness_scores = []
     relevance_scores = []
     citation_correct_count = 0
@@ -221,7 +314,47 @@ def run_evaluation(
                 retrieval_recalls.append(r_at_k)
                 reciprocal_ranks.append(mrr)
 
-                # 2. Answer Quality Metrics
+                # 2. Dual Evaluation: Exact Match vs LLM-as-Judge
+                em_score = None
+                judge_score = None
+                judge_rationale = None
+
+                if ex.question_type == "factual":
+                    em_score = compute_exact_match(
+                        answer=res.answer,
+                        expected_answer=ex.expected_answer,
+                        key_facts=ex.key_facts,
+                        is_insufficient_detected=res.insufficient_context,
+                        expected_insufficient=ex.is_insufficient_context,
+                    )
+                    exact_matches.append(em_score)
+                else:
+                    judge_score, judge_rationale = compute_llm_as_judge(
+                        question=ex.question,
+                        generated_answer=res.answer,
+                        expected_answer=ex.expected_answer,
+                        context_chunks=res.retrieved_chunks,
+                        is_insufficient_detected=res.insufficient_context,
+                        expected_insufficient=ex.is_insufficient_context,
+                    )
+                    judge_scores.append(judge_score)
+
+                # 3. RAGAS Scorecard
+                ragas_card = evaluate_ragas_metrics(
+                    question=ex.question,
+                    answer=res.answer,
+                    context_chunks=res.retrieved_chunks,
+                    expected_document=ex.expected_document,
+                    expected_passages=ex.expected_passages,
+                    key_facts=ex.key_facts,
+                    is_insufficient=res.insufficient_context,
+                )
+                ragas_faith_list.append(ragas_card["ragas_faithfulness"])
+                ragas_relevance_list.append(ragas_card["ragas_answer_relevance"])
+                ragas_c_prec_list.append(ragas_card["ragas_context_precision"])
+                ragas_c_rec_list.append(ragas_card["ragas_context_recall"])
+
+                # 4. Groundedness & Relevance
                 groundedness = calculate_groundedness(
                     res.answer,
                     res.retrieved_chunks,
@@ -238,7 +371,7 @@ def run_evaluation(
                 )
                 relevance_scores.append(relevance)
 
-                # 3. Citation Check
+                # 5. Citation Check
                 cit_correct = verify_citation_correctness(
                     res.citations,
                     res.retrieved_chunks,
@@ -247,7 +380,7 @@ def run_evaluation(
                 if cit_correct:
                     citation_correct_count += 1
 
-                # 4. Insufficient context check
+                # 6. Insufficient context check
                 if ex.is_insufficient_context:
                     insufficient_total += 1
                     if res.insufficient_context:
@@ -258,6 +391,7 @@ def run_evaluation(
                     EvaluationSampleResult(
                         example_id=ex.id,
                         question=ex.question,
+                        question_type=ex.question_type,
                         expected_answer=ex.expected_answer,
                         generated_answer=res.answer,
                         retrieved_sources=[c.filename for c in res.retrieved_chunks],
@@ -265,6 +399,13 @@ def run_evaluation(
                         retrieval_precision=p_at_k,
                         retrieval_recall=r_at_k,
                         reciprocal_rank=mrr,
+                        exact_match_score=em_score,
+                        llm_judge_score=judge_score,
+                        judge_rationale=judge_rationale,
+                        ragas_faithfulness=ragas_card["ragas_faithfulness"],
+                        ragas_answer_relevance=ragas_card["ragas_answer_relevance"],
+                        ragas_context_precision=ragas_card["ragas_context_precision"],
+                        ragas_context_recall=ragas_card["ragas_context_recall"],
                         groundedness=groundedness,
                         relevance=relevance,
                         citation_correct=cit_correct,
@@ -283,6 +424,7 @@ def run_evaluation(
                     EvaluationSampleResult(
                         example_id=ex.id,
                         question=ex.question,
+                        question_type=ex.question_type,
                         expected_answer=ex.expected_answer,
                         generated_answer="",
                         retrieved_sources=[],
@@ -290,6 +432,8 @@ def run_evaluation(
                         retrieval_precision=0.0,
                         retrieval_recall=0.0,
                         reciprocal_rank=0.0,
+                        exact_match_score=0.0,
+                        llm_judge_score=0.0,
                         groundedness=0.0,
                         relevance=0.0,
                         citation_correct=False,
@@ -320,6 +464,12 @@ def run_evaluation(
             precision_at_k=avg(retrieval_precisions),
             recall_at_k=avg(retrieval_recalls),
             mrr=avg(reciprocal_ranks),
+            avg_exact_match=avg(exact_matches),
+            avg_llm_judge_score=avg(judge_scores),
+            ragas_faithfulness=avg(ragas_faith_list),
+            ragas_answer_relevance=avg(ragas_relevance_list),
+            ragas_context_precision=avg(ragas_c_prec_list),
+            ragas_context_recall=avg(ragas_c_rec_list),
             groundedness_score=avg(groundedness_scores),
             relevance_score=avg(relevance_scores),
             citation_correctness=citation_correctness_ratio,

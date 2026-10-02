@@ -39,6 +39,8 @@ data/chroma/*
 !data/chroma/.gitkeep
 data/evaluation/results/*
 !data/evaluation/results/.gitkeep
+data/telemetry/*
+!data/telemetry/.gitkeep
 *.log
 logs/
 

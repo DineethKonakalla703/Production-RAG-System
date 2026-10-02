@@ -124,6 +124,7 @@ class EvaluationExample(BaseModel):
     """Single item in the evaluation ground-truth dataset."""
     id: str
     question: str
+    question_type: str = Field(default="factual", description="'factual' for exact match or 'open_ended' for LLM-as-judge")
     expected_answer: str
     expected_document: Optional[str] = None
     expected_passages: List[str] = Field(default_factory=list)
@@ -140,7 +141,15 @@ class EvaluationMetrics(BaseModel):
     precision_at_k: float = Field(..., description="Proportion of retrieved chunks that are relevant")
     recall_at_k: float = Field(..., description="Proportion of relevant chunks that were retrieved")
     mrr: float = Field(..., description="Mean Reciprocal Rank of first relevant chunk")
-    # Answer quality metrics
+    # Dual Scoring (Exact Match for Factual, LLM-as-Judge for Open-Ended)
+    avg_exact_match: float = Field(default=0.0, description="Exact match / factual accuracy on factual questions")
+    avg_llm_judge_score: float = Field(default=0.0, description="Average LLM-as-Judge score on open-ended questions")
+    # RAGAS metrics
+    ragas_faithfulness: float = Field(default=0.0, description="RAGAS Faithfulness: claims inferred from context")
+    ragas_answer_relevance: float = Field(default=0.0, description="RAGAS Answer Relevance: alignment with query")
+    ragas_context_precision: float = Field(default=0.0, description="RAGAS Context Precision: signal-to-noise ratio")
+    ragas_context_recall: float = Field(default=0.0, description="RAGAS Context Recall: ground truth coverage")
+    # Classical Quality checks
     groundedness_score: float = Field(..., description="Degree to which answer is supported by context (0-1)")
     relevance_score: float = Field(..., description="Degree to which answer answers the question (0-1)")
     citation_correctness: float = Field(..., description="Proportion of citations pointing to valid retrieved sources")
@@ -156,6 +165,7 @@ class EvaluationSampleResult(BaseModel):
     """Result for an individual evaluation sample."""
     example_id: str
     question: str
+    question_type: str = "factual"
     expected_answer: str
     generated_answer: str
     retrieved_sources: List[str]
@@ -163,6 +173,13 @@ class EvaluationSampleResult(BaseModel):
     retrieval_precision: float
     retrieval_recall: float
     reciprocal_rank: float
+    exact_match_score: Optional[float] = None
+    llm_judge_score: Optional[float] = None
+    judge_rationale: Optional[str] = None
+    ragas_faithfulness: Optional[float] = None
+    ragas_answer_relevance: Optional[float] = None
+    ragas_context_precision: Optional[float] = None
+    ragas_context_recall: Optional[float] = None
     groundedness: float
     relevance: float
     citation_correct: bool

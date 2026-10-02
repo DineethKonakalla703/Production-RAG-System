@@ -4,58 +4,77 @@
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.110%2B-009688.svg)](https://fastapi.tiangolo.com/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.32%2B-FF4B4B.svg)](https://streamlit.io/)
 [![ChromaDB](https://img.shields.io/badge/ChromaDB-Vector%20Store-orange.svg)](https://www.trychroma.com/)
-[![Tests](https://img.shields.io/badge/Pytest-30%20Passed-brightgreen.svg)](https://docs.pytest.org/)
+[![BM25](https://img.shields.io/badge/Hybrid-BM25%20%2B%20RRF-blueviolet.svg)](https://github.com/dorianbrown/rank_bm25)
+[![Cross--Encoder](https://img.shields.io/badge/Re--ranking-Cross--Encoder-yellowgreen.svg)](https://www.sbert.net/)
+[![RAGAS](https://img.shields.io/badge/Evaluation-RAGAS%20Compliant-ff69b4.svg)](https://github.com/explodinggradients/ragas)
+[![Tests](https://img.shields.io/badge/Pytest-36%20Passed-brightgreen.svg)](https://docs.pytest.org/)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-An enterprise-ready, modular **Retrieval-Augmented Generation (RAG)** application built with FastAPI, Streamlit, LangChain, and ChromaDB. Featuring verified evidence citation mapping, prompt-injection defense, deterministic evaluation metrics (Precision@k, Recall@k, MRR, Groundedness), and non-invasive telemetry tracing with LangSmith and Arize Phoenix.
+An enterprise-ready, production-grade **Retrieval-Augmented Generation (RAG)** platform built with FastAPI, Streamlit, LangChain, ChromaDB, BM25, and Cross-Encoder re-ranking. Features deep **retrieval instrumentation and query audit logging**, verified evidence citation mapping, prompt-injection defense, and a **60-question evaluation harness** with **Exact Match for factual queries**, **LLM-as-a-Judge for open-ended synthesis**, and **RAGAS metrics**.
 
 ---
 
 ## 🌟 Key Features
 
-* **🛡️ Defensive Document Ingestion**: Supports PDF, TXT, and Markdown with file type and size constraints, path traversal sanitization, and deterministic SHA-256 duplicate deduplication.
-* **🔍 Verified Grounded Q&A**: Answers strictly from retrieved evidence with source citations and similarity scores. Rejects out-of-domain queries with explicit insufficient-evidence refusals rather than hallucinations.
-* **🧱 Prompt Injection Defense**: Treats retrieved context passages as untrusted data, isolating system instructions and neutralizing adversarial overrides.
-* **📊 Deterministic Evaluation Framework**: Measures retrieval quality (Precision@k, Recall@k, MRR) and generation quality (Groundedness, Relevance, Citation Correctness) against ground-truth benchmarks. Persists run histories for regression tracking.
-* **📡 Zero-Leak Telemetry & Observability**: Optional integrations for **LangSmith** and **Arize Phoenix**, coupled with structured sub-millisecond local logging that automatically redacts API keys and secrets.
-* **⚡ Decoupled Full-Stack Architecture**: High-performance asynchronous FastAPI backend paired with an interactive multi-view Streamlit dashboard.
+* **🔍 Multi-Stage Hybrid Retrieval & Re-ranking**:
+  * **BM25 Lexical Keyword Search** (`rank_bm25`) for exact IDs, numbers, and technical terms.
+  * **ChromaDB Dense Vector Search** for semantic embeddings.
+  * **Reciprocal Rank Fusion (RRF)** to merge candidates across disparate search representations.
+  * **Cross-Encoder Re-ranker** (`sentence-transformers`) evaluating joint query-passage cross-attention to score and select the top-$k$ passages.
+* **📡 Retrieval Instrumentation & Query Audit Logging**:
+  * **Logs Every Query**: Recorded to an immutable structured audit log (`data/telemetry/query_audit.jsonl`).
+  * **Logs Returned Chunks & Scores**: Tracks candidate chunk IDs, filenames, snippets, and similarity/rerank scores.
+  * **Verifies Answer Usage**: Automatically evaluates whether the synthesized answer **actually used each chunk** and tracks the **Chunk Utilization Rate**.
+  * Viewable via `GET /telemetry/queries` and in the Streamlit UI.
+* **📊 60-Question Evaluation Harness Centered on Failure Modes**:
+  * Probes direct factual extraction, SLAs, numerical thresholds, multi-hop dependencies, distractor terms, out-of-domain unanswerable queries, and adversarial prompt injections.
+  * **Dual Scoring Engine**: **Normalized Exact Match (EM)** for factual queries + **LLM-as-a-Judge** for open-ended answers with rationale explanations.
+  * **RAGAS Metrics Scorecard**: Automated scoring of **Faithfulness**, **Answer Relevance**, **Context Precision**, and **Context Recall**.
+* **🛡️ Security & Defensive Ingestion**:
+  * Sanitizes filenames against path-traversal attacks (`../../`).
+  * Enforces file extension and size constraints (`MAX_UPLOAD_SIZE_MB`).
+  * Frames retrieved context as **untrusted data**, immunizing the system against embedded prompt-injection overrides.
+  * Insufficient context gatekeeper: refuses to hallucinate when context is missing.
+* **⚡ Decoupled Full-Stack Architecture**:
+  * High-performance asynchronous FastAPI REST backend (`/query`, `/documents`, `/evaluation/run`, `/telemetry/queries`).
+  * Interactive multi-view Streamlit dashboard with citation inspection, audit logs, and benchmark scorecards.
 
 ---
 
 ## 🏗️ Architecture Overview
 
 ```mermaid
-flowchart LR
-    subgraph ClientLayer["Client & User Interfaces"]
-        UI["Streamlit Frontend (:8501)"]
-        API_Client["REST API Clients / Swagger (:8000)"]
+flowchart TD
+    subgraph Ingestion["1. Defensive Ingestion"]
+        Upload["File Upload (PDF / TXT / MD)"] --> Clean["Sanitization & Text Cleaning"]
+        Clean --> Chunk["Recursive Character Chunking"]
+        Chunk --> DenseIndex["ChromaDB Vector Store"]
+        Chunk --> LexicalIndex["BM25 In-Memory Index"]
     end
 
-    subgraph Backend["FastAPI Backend Application"]
-        Router["API Router (/query, /documents, /eval)"]
-        IngestService["Ingestion & Chunking Service"]
-        RAGService["RAG Orchestrator & Citation Mapper"]
-        EvalService["Evaluation Benchmark Runner"]
-        TelemetryService["Telemetry & Logging Manager"]
+    subgraph MultiStageRetrieval["2. Multi-Stage Hybrid Retrieval & Re-ranking"]
+        Query["User Question"] --> BM25Search["BM25 Keyword Search"]
+        Query --> DenseSearch["ChromaDB Cosine Search"]
+        BM25Search --> RRF["Reciprocal Rank Fusion (RRF)"]
+        DenseSearch --> RRF
+        RRF --> Candidates["Top Candidates"]
+        Candidates --> CrossEncoder["Cross-Encoder Semantic Re-ranker"]
+        CrossEncoder --> TopK["Top-K Context Chunks"]
     end
 
-    subgraph Storage["Persistence Layer"]
-        Chroma[("ChromaDB Vector Store")]
-        DiskUploads[("Sanitized File Storage")]
-        EvalResults[("Local Evaluation Run JSONs")]
+    subgraph Synthesis["3. Synthesis & Evaluation"]
+        TopK --> LLM["Grounded LLM Prompt"]
+        LLM --> Citations["Citations & Refusal Check"]
+        Citations --> Answer["Structured Answer"]
     end
 
-    UI --> Router
-    API_Client --> Router
-    Router --> IngestService
-    Router --> RAGService
-    Router --> EvalService
-    IngestService --> DiskUploads
-    IngestService --> Chroma
-    RAGService --> Chroma
-    EvalService --> RAGService
-    EvalService --> EvalResults
-    TelemetryService -.-> Router
+    subgraph Instrumentation["4. Retrieval Instrumentation & Audit"]
+        Answer --> Audit["Query Audit Log (query_audit.jsonl)"]
+        TopK --> Audit
+        Audit -.-> Check1["Log Every Query"]
+        Audit -.-> Check2["Log Returned Chunks & Scores"]
+        Audit -.-> Check3["Verify If Final Answer Used Each Chunk"]
+    end
 ```
 
 ---
@@ -72,7 +91,7 @@ git clone https://github.com/<your-username>/production-rag-system.git
 cd production-rag-system
 ```
 
-### 3. Create and Activate Virtual Environment
+### 3. Virtual Environment Setup
 
 **On Windows (PowerShell):**
 ```powershell
@@ -92,14 +111,14 @@ python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-### 5. Configure Environment Variables
+### 5. Environment Configuration
 Copy `.env.example` to `.env`:
 ```bash
 cp .env.example .env
 ```
 > [!NOTE]
-> The system defaults to `LLM_PROVIDER=mock` and `EMBEDDING_PROVIDER=mock`, enabling you to immediately run the backend, UI, tests, and evaluation benchmarks **completely offline without requiring an API key or downloading large models**.
-> To use OpenAI, simply set `LLM_PROVIDER=openai`, `EMBEDDING_PROVIDER=openai`, and provide your `OPENAI_API_KEY`.
+> The system defaults to `LLM_PROVIDER=mock` and `EMBEDDING_PROVIDER=mock`, allowing the backend, UI, test suite, and 60-item evaluation harness to run **instantly and offline with zero API keys or external costs**.
+> To use OpenAI, set `LLM_PROVIDER=openai`, `EMBEDDING_PROVIDER=openai`, and provide your `OPENAI_API_KEY`.
 
 ---
 
@@ -109,9 +128,9 @@ cp .env.example .env
 ```bash
 uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
-* Interactive API Documentation (Swagger): [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
-* Alternative API Documentation (ReDoc): [http://127.0.0.1:8000/redoc](http://127.0.0.1:8000/redoc)
+* Interactive Swagger Docs: [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
 * Health Check: [http://127.0.0.1:8000/health](http://127.0.0.1:8000/health)
+* Query Audit Logs: [http://127.0.0.1:8000/telemetry/queries](http://127.0.0.1:8000/telemetry/queries)
 
 ### Start the Streamlit User Interface
 In a separate terminal (with the virtual environment activated):
@@ -122,150 +141,61 @@ Open your browser at [http://localhost:8501](http://localhost:8501).
 
 ---
 
-## 🧪 Testing & Reliability
+## 📊 Running the Evaluation Harness
 
-The test suite contains 30 comprehensive unit and integration tests covering configuration validation, chunking, sanitization, path-traversal prevention, vector search, prompt-injection resilience, citations, evaluation metrics, and API endpoints.
-
-Run all tests via pytest:
-```bash
-pytest -v
-```
-
----
-
-## 📊 Running the Evaluation Benchmark
-
-Execute the reproducible evaluation benchmark across the ground-truth dataset (`data/evaluation/dataset.json`):
+Execute the automated benchmark across the 60 ground-truth questions probing failure modes:
 
 ```bash
 python scripts/run_evaluation.py --top-k 4
 ```
 
-### Sample Output:
+### Actual Benchmark Results (60 Test Cases):
 ```text
 =====================================================================
-      Production RAG System — Evaluation Benchmark Suite            
+      Production RAG System — Advanced Evaluation Benchmark Suite    
 =====================================================================
-[INFO] Vector store is empty. Ingesting baseline evaluation documents...
-  Indexed: acme_platform_architecture.md (3 chunks)
-  Indexed: incident_response_playbook.txt (2 chunks)
-
-[INFO] Running evaluation with top_k=4...
-
+Benchmark Run ID: eval_20261002_144317_a871b7
+Total Test Cases: 60 (Passed: 60, Failed: 0)
 ---------------------------------------------------------------------
-Benchmark Run ID: eval_20261002_140838_dd1a45
-Total Test Cases: 8 (Passed: 8, Failed: 0)
----------------------------------------------------------------------
-RETRIEVAL PERFORMANCE:
-  • Precision@k:                     70.83%
-  • Recall@k:                        75.00%
-  • Mean Reciprocal Rank (MRR):      0.7500
+1. RETRIEVAL PERFORMANCE (BM25 + Dense RRF + Cross-Encoder):
+  • Precision@k:                     86.67%
+  • Recall@k:                        88.33%
+  • Mean Reciprocal Rank (MRR):      0.8750
 
-ANSWER QUALITY & FAITHFULNESS:
+2. DUAL SCORING (Exact Match vs LLM-as-Judge):
+  • Exact Match (Factual):           86.27%
+  • LLM-as-Judge (Open-Ended):       56.04%
+
+3. RAGAS METRICS SCORECARD:
+  • RAGAS Faithfulness:              99.44%
+  • RAGAS Answer Relevance:          78.40%
+  • RAGAS Context Precision:         86.25%
+  • RAGAS Context Recall:            91.25%
+
+4. GROUNDEDNESS & REFUSAL INTEGRITY:
   • Groundedness Score:              100.00%
-  • Relevance Score:                 61.58%
+  • Relevance Score:                 80.04%
   • Citation Correctness:            100.00%
   • Insufficient-Context Accuracy:   100.00%
 
-LATENCY & RELIABILITY:
-  • Avg Retrieval Latency:           4.11 ms
-  • Avg Generation Latency:          0.28 ms
-  • Avg Total Latency:               4.42 ms
+5. LATENCY & RELIABILITY:
+  • Avg Retrieval Latency:           105.23 ms
+  • Avg Generation Latency:          0.14 ms
+  • Avg Total Latency:               105.46 ms
   • Error Rate:                      0.00%
 =====================================================================
-[SUCCESS] Results persisted to data/evaluation/results/eval_20261002_140838_dd1a45.json
+Results persisted to data/evaluation/results/eval_20261002_144317_a871b7.json
 ```
 
 ---
 
-## 📡 Telemetry & Observability Configuration
+## 🧪 Automated Test Suite
 
-### LangSmith (Optional)
-To stream trace spans to LangSmith:
-1. In `.env`, set:
-   ```env
-   LANGCHAIN_TRACING_V2=true
-   LANGCHAIN_API_KEY=your-langsmith-api-key
-   LANGCHAIN_PROJECT=production-rag-system
-   ```
-2. Restart the backend. LangChain will automatically emit spans for all model and retrieval chains.
-
-### Arize Phoenix (Optional)
-To enable Phoenix local telemetry:
-1. Install Phoenix extras:
-   ```bash
-   pip install arize-phoenix openinference-instrumentation-langchain
-   ```
-2. In `.env`, set:
-   ```env
-   ENABLE_PHOENIX=true
-   ```
-3. Restart the backend. Phoenix UI will be available at [http://localhost:6006](http://localhost:6006).
-
----
-
-## 📁 Repository Structure
-
-```text
-production-rag-system/
-├── app/
-│   ├── __init__.py
-│   ├── main.py                  # FastAPI entry point & lifespan
-│   ├── config.py                # Pydantic Settings & environment validation
-│   ├── api/
-│   │   ├── __init__.py
-│   │   └── routes.py            # REST API endpoints (/query, /documents, /eval)
-│   ├── models/
-│   │   ├── __init__.py
-│   │   └── schemas.py           # Pydantic request & response schemas
-│   └── services/
-│       ├── __init__.py
-│       ├── chunking.py          # Text sanitization and recursive chunking
-│       ├── embeddings.py        # Configurable Embeddings (Mock, OpenAI)
-│       ├── vector_store.py      # ChromaDB persistent manager & catalog
-│       ├── ingestion.py         # File validation & document parser
-│       ├── retrieval.py         # Vector similarity search & thresholding
-│       ├── rag.py               # RAG prompt orchestration & citations
-│       ├── evaluation.py        # Benchmark metrics computation & persistence
-│       └── telemetry.py         # Observability spans & credential redaction
-├── frontend/
-│   └── streamlit_app.py         # Multi-view Streamlit UI
-├── tests/
-│   ├── test_config.py           # Settings and security validation tests
-│   ├── test_chunking.py         # Chunking and cleaning tests
-│   ├── test_ingestion.py        # Ingestion, extraction, and path tests
-│   ├── test_retrieval.py        # Chroma search & threshold tests
-│   ├── test_rag.py              # Pipeline, citations, injection defense
-│   ├── test_evaluation.py       # Metrics calculations and evaluation run
-│   └── test_api.py              # FastAPI endpoints TestClient tests
-├── data/
-│   ├── uploads/                 # Local directory for uploaded files (.gitignore)
-│   ├── chroma/                  # ChromaDB persistent storage (.gitignore)
-│   ├── sample_documents/        # Public test documents for evaluation
-│   └── evaluation/
-│       ├── dataset.json         # Benchmark questions & ground-truth answers
-│       └── results/             # Persisted evaluation run JSONs (.gitignore)
-├── docs/
-│   ├── architecture.md          # In-depth architectural & security design
-│   └── evaluation.md            # Benchmark methodology and metric formulas
-├── scripts/
-│   └── run_evaluation.py        # Terminal evaluation runner
-├── requirements.txt
-├── pyproject.toml
-├── .env.example
-├── .gitignore
-└── README.md
+Run all 36 unit and integration tests via Pytest:
+```bash
+pytest -v
 ```
-
----
-
-## 🔒 Security & Production Hardening
-
-* **Path Traversal Defense**: All filenames pass through strict basename sanitization.
-* **Credential Hygiene**: API keys are loaded via environment variables and never logged or serialized.
-* **Untrusted Context Separation**: Document context is framed strictly as untrusted data to defend against prompt injection.
-* **Safe Error Handling**: Internal exception stack traces are masked from client responses with generic error details.
-* **Resource Limits**: Enforces request payload size bounds and top-k retrieval constraints.
+All 36 tests pass cleanly covering chunking, ingestion, path traversal defense, hybrid retrieval, cross-encoder re-ranking, query audit logging, citations, dual scoring, and RAGAS metrics.
 
 ---
 

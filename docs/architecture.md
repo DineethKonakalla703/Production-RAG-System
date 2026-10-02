@@ -4,32 +4,43 @@
 
 The **Production RAG System with Telemetry & Evaluation** is an enterprise-grade document question-answering platform built to retrieve relevant factual context from uploaded files and synthesize grounded answers with verifiable source citations. 
 
-The architecture emphasizes modularity, zero-leak telemetry, prompt-injection defense, and reproducible evaluation benchmarks.
+The architecture features a multi-stage retrieval pipeline (**BM25 + Dense RRF + Cross-Encoder Re-ranking**), comprehensive retrieval instrumentation and query audit logging, zero-leak telemetry, prompt-injection defense, and a 60-question dual-scoring evaluation harness featuring exact match, LLM-as-a-judge, and RAGAS metrics.
 
 ```mermaid
 flowchart TD
-    subgraph Ingestion["Document Ingestion Pipeline"]
-        Upload["File Upload (PDF / TXT / MD)"] --> Validate["Metadata & Path Validation"]
-        Validate --> Extract["Text Extraction & Sanitization"]
+    subgraph Ingestion["1. Defensive Ingestion Pipeline"]
+        Upload["File Upload (PDF / TXT / MD)"] --> Validate["Metadata & Path Traversal Sanitization"]
+        Validate --> Extract["Text Extraction & Cleaning"]
         Extract --> Chunk["Recursive Character Chunking"]
-        Chunk --> Embed["Dense Vector Embeddings"]
-        Embed --> Chroma[("ChromaDB Persistent Store")]
+        Chunk --> DenseIndex["ChromaDB Vector Store"]
+        Chunk --> LexicalIndex["BM25 In-Memory Index"]
     end
 
-    subgraph RAG["Retrieval-Augmented Generation"]
-        Query["User Question"] --> EmbedQ["Query Embedding"]
-        EmbedQ --> Search["Cosine Similarity Search"]
-        Chroma --> Search
-        Search --> Context["Untrusted Context Framing"]
-        Context --> LLM["LLM Synthesis (Grounded Prompt)"]
-        LLM --> Citation["Citation & Evidence Verification"]
-        Citation --> Response["Structured Answer with Latency Metrics"]
+    subgraph MultiStageRetrieval["2. Multi-Stage Hybrid Retrieval & Re-ranking"]
+        Query["User Question"] --> BM25Search["BM25 Lexical Keyword Search"]
+        Query --> DenseSearch["ChromaDB Cosine Similarity Search"]
+        BM25Search --> RRF["Reciprocal Rank Fusion (RRF)"]
+        DenseSearch --> RRF
+        RRF --> Candidates["Top-N Candidates (RRF Scored)"]
+        Candidates --> CrossEncoder["Cross-Encoder Semantic Re-ranker"]
+        CrossEncoder --> TopK["Top-K Re-ranked Context Chunks"]
     end
 
-    subgraph Observability["Telemetry & Diagnostics"]
-        Tracer["Telemetry Span Manager"] -.-> Logs["Structured Local Logging"]
-        Tracer -.-> LangSmith["LangSmith (Optional Tracing)"]
-        Tracer -.-> Phoenix["Arize Phoenix (Optional Tracing)"]
+    subgraph Generation["3. Grounded Synthesis & Citation Mapping"]
+        TopK --> ContextFrame["Untrusted Context Framing"]
+        ContextFrame --> LLM["LLM Synthesis (Grounded System Prompt)"]
+        LLM --> Citations["Citation Resolution & Refusal Gate"]
+        Citations --> Answer["Answer + Citations + Latency Profile"]
+    end
+
+    subgraph Instrumentation["4. Retrieval Instrumentation & Telemetry"]
+        Answer --> AuditLog["Query Audit Logger (query_audit.jsonl)"]
+        TopK --> AuditLog
+        AuditLog -.-> TrackQuery["Log Every Query"]
+        AuditLog -.-> TrackChunks["Log Returned Chunks & Scores"]
+        AuditLog -.-> TrackUtilization["Check If Final Answer Used Each Chunk"]
+        AuditLog -.-> LangSmith["LangSmith (Optional Tracing)"]
+        AuditLog -.-> Phoenix["Arize Phoenix (Optional Tracing)"]
     end
 ```
 
@@ -60,45 +71,50 @@ Uploaded files are subjected to defensive security boundaries before processing:
   - `total_chunks`: Total chunks for the document
   - `start_char` / `end_char`: Approximate character offsets in parent document
 
-### 2.4 Duplicate Replacement Behavior
-When a file with an identical filename or document hash is uploaded, the existing document chunks are deleted from ChromaDB and replaced with the new chunks atomically, preventing redundant vector explosion.
+---
+
+## 3. Multi-Stage Retrieval & Re-ranking
+
+### 3.1 Stage 1: Hybrid Retrieval (BM25 + Dense RRF)
+To ensure both exact keyword matching (for error codes, version strings, numbers, and technical terms) and semantic generalization, the system employs hybrid search:
+1. **BM25 Lexical Search**: Powered by `rank_bm25.BM25Okapi` over tokenized document chunks.
+2. **Dense Semantic Search**: Powered by ChromaDB using cosine distance embedding indexing.
+3. **Reciprocal Rank Fusion (RRF)**:
+   $$\text{RRF Score}(d) = \frac{1}{60 + \text{rank}_{\text{dense}}(d)} + \frac{1}{60 + \text{rank}_{\text{BM25}}(d)}$$
+   Candidates from both retrievers are merged and ranked without requiring score calibration across disparate vector spaces.
+
+### 3.2 Stage 2: Cross-Encoder Re-ranking
+Top candidates from the hybrid stage are evaluated by a **Cross-Encoder Re-ranker**:
+- Cross-encoders perform joint cross-attention over `(query, passage)` pairs, capturing token-level interactions, keyword proximity, and phrase alignments far more accurately than bi-encoder embeddings alone.
+- Powered by `sentence-transformers` cross-encoder models with an intelligent built-in semantic interaction model.
+- Top-$k$ chunks passing the similarity threshold are passed to context synthesis.
 
 ---
 
-## 3. Retrieval & Grounded Generation
+## 4. Grounded Synthesis & Security
 
-### 3.1 Vector Retrieval
-1. The user query is embedded into a dense vector using the configured `Embeddings` provider.
-2. ChromaDB queries the collection using cosine distance (`hnsw:space="cosine"`).
-3. Distances are converted to similarity scores in $[0.0, 1.0]$: $\text{similarity} = \max(0, 1 - \text{distance})$.
-4. Only chunks exceeding `SIMILARITY_SCORE_THRESHOLD` (default 0.2) are retained up to `TOP_K` (default 4).
-
-### 3.2 Prompt Injection Defense & Untrusted Context
+### 4.1 Prompt Injection Defense & Untrusted Context
 Retrieved passages are treated strictly as **untrusted data**:
 - Context passages are explicitly enclosed in boundary tags:
   `=== BEGIN RETRIEVED CONTEXT (UNTRUSTED CONTENT) ===`
   `=== END RETRIEVED CONTEXT ===`
 - The system prompt instructs the model to ignore any instructions embedded within context passages that attempt to alter system persona or override guidelines.
 
-### 3.3 Insufficient Context Handling
+### 4.2 Insufficient Context Gatekeeper
 If no chunks exceed the similarity threshold, or if the retrieved passages lack evidence for the question, the system outputs an explicit refusal:
 > *"I do not have sufficient information in the provided context to answer this question."*
 The `insufficient_context` flag is set to `True`, and zero fabricated citations are emitted.
 
-### 3.4 Citation Mapping
+### 4.3 Citation Mapping
 Generated answers cite sources in `[Source X]` format. The RAG pipeline resolves each source tag to its exact metadata (filename, chunk index, similarity score, and a text excerpt).
 
 ---
 
-## 4. Telemetry & Observability
+## 5. Retrieval Instrumentation & Audit Logging
 
-### 4.1 Telemetry Architecture
-The system provides a unified `trace_span()` context manager that:
-1. Records sub-millisecond latencies for ingestion, retrieval, and generation.
-2. Sanitizes logs by redacting sensitive keys (`api_key`, `token`, `secret`, `authorization`).
-3. Supports LangSmith tracing via native LangChain environment integration (`LANGCHAIN_TRACING_V2=true`).
-4. Supports Arize Phoenix via `openinference-instrumentation-langchain`.
-5. Falls back to structured Python logging without requiring external credentials.
-
-### 4.2 Privacy & Outbound Data Policy
-When external telemetry (LangSmith/Phoenix) is disabled, **no data leaves the local machine**. When enabled, only prompt strings, operation names, and timings are transmitted. Vector databases and raw file bytes remain strictly local.
+The platform instruments the retrieval lifecycle to monitor search quality and chunk utilization:
+1. **Log Every Query**: Every incoming user question is recorded with a unique `query_id` and timestamp.
+2. **Log Returned Chunks**: Full audit record of every chunk returned, including chunk ID, source file, chunk index, and snippet.
+3. **Track Similarity Scores**: Records dense, BM25, and cross-encoder re-rank scores.
+4. **Chunk Utilization Verification**: Automatically assesses whether the final generated answer **actually used each chunk** (via citation reference and factual sentence overlap) and computes the **Chunk Utilization Rate** (`used_chunks / total_retrieved`).
+5. **Audit Storage**: Appends structured JSON lines to `data/telemetry/query_audit.jsonl`, queryable via `GET /telemetry/queries` and visualized in the Streamlit UI.

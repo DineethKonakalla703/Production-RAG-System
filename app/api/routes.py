@@ -211,3 +211,16 @@ async def trigger_evaluation(
 )
 async def get_evaluation_results() -> List[Dict[str, Any]]:
     return list_saved_evaluation_runs()
+
+
+@router.get(
+    "/telemetry/queries",
+    response_model=List[Dict[str, Any]],
+    tags=["Diagnostics"],
+    summary="Query and Retrieval Audit Logs",
+    description="Retrieve audit log of recent queries with returned chunks, similarity scores, and utilization status in the final answer.",
+)
+async def get_query_audit_logs(limit: int = 50) -> List[Dict[str, Any]]:
+    from app.services.telemetry import get_recent_query_audit_logs
+    return get_recent_query_audit_logs(limit=limit)
+

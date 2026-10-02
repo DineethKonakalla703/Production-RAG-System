@@ -15,8 +15,9 @@ from app.models.schemas import (
     SourceCitation,
     QueryTiming,
 )
+import uuid
 from app.services.retrieval import retrieve_relevant_chunks
-from app.services.telemetry import trace_span
+from app.services.telemetry import trace_span, log_retrieval_and_query_audit
 
 logger = logging.getLogger("rag_system.rag")
 
@@ -224,8 +225,9 @@ def is_insufficient_context_answer(answer: str, retrieved_chunks: List[Retrieved
 def execute_rag_pipeline(request: QueryRequest) -> QueryResponse:
     """Execute complete end-to-end RAG question answering pipeline."""
     t_start = time.perf_counter()
+    query_id = uuid.uuid4().hex[:8]
 
-    # 1. Retrieve chunks
+    # 1. Retrieve chunks (hybrid BM25 + dense with cross-encoder reranking)
     retrieved_chunks, retrieval_ms = retrieve_relevant_chunks(
         question=request.question,
         top_k=request.top_k,
@@ -235,9 +237,26 @@ def execute_rag_pipeline(request: QueryRequest) -> QueryResponse:
     # 2. Check if context is completely empty
     if not retrieved_chunks:
         total_ms = (time.perf_counter() - t_start) * 1000.0
+        insufficient_ans = "I do not have sufficient information in the provided context to answer this question."
+
+        # Audit log empty retrieval
+        log_retrieval_and_query_audit(
+            query_id=query_id,
+            question=request.question,
+            retrieved_chunks=[],
+            final_answer=insufficient_ans,
+            citations=[],
+            insufficient_context=True,
+            timing={
+                "retrieval_ms": retrieval_ms,
+                "generation_ms": 0.0,
+                "total_ms": round(total_ms, 2),
+            },
+        )
+
         return QueryResponse(
             question=request.question,
-            answer="I do not have sufficient information in the provided context to answer this question.",
+            answer=insufficient_ans,
             insufficient_context=True,
             citations=[],
             retrieved_chunks=[],
@@ -273,6 +292,21 @@ def execute_rag_pipeline(request: QueryRequest) -> QueryResponse:
     # 5. Determine insufficient context & citations
     insufficient = is_insufficient_context_answer(raw_answer, retrieved_chunks)
     citations = [] if insufficient else extract_citations(raw_answer, retrieved_chunks)
+
+    # 6. Instrument and log query, chunks, similarity scores, and utilization
+    log_retrieval_and_query_audit(
+        query_id=query_id,
+        question=request.question,
+        retrieved_chunks=retrieved_chunks,
+        final_answer=raw_answer.strip(),
+        citations=citations,
+        insufficient_context=insufficient,
+        timing={
+            "retrieval_ms": round(retrieval_ms, 2),
+            "generation_ms": round(llm_ms, 2),
+            "total_ms": round(total_ms, 2),
+        },
+    )
 
     return QueryResponse(
         question=request.question,

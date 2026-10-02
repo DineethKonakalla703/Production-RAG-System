@@ -17,11 +17,12 @@ from app.services.evaluation import run_evaluation
 def ensure_sample_documents_ingested():
     """Ensure baseline test documents are indexed if vector store is empty."""
     store = get_vector_store_manager()
-    if store.count_chunks() == 0:
-        print("[INFO] Vector store is empty. Ingesting baseline evaluation documents...")
+    if store.count_chunks() < 10:
+        print("[INFO] Indexing full baseline evaluation documents (Architecture, Incident Playbook, API Security)...")
         sample_files = [
             Path("data/sample_documents/acme_platform_architecture.md"),
             Path("data/sample_documents/incident_response_playbook.txt"),
+            Path("data/sample_documents/api_security_standards.md"),
         ]
         for p in sample_files:
             if p.exists():
@@ -48,12 +49,12 @@ def main():
     args = parser.parse_args()
 
     print("=====================================================================")
-    print("      Production RAG System — Evaluation Benchmark Suite            ")
+    print("      Production RAG System — Advanced Evaluation Benchmark Suite    ")
     print("=====================================================================")
 
     ensure_sample_documents_ingested()
 
-    print(f"\n[INFO] Running evaluation with top_k={args.top_k}...")
+    print(f"\n[INFO] Running evaluation harness across ground-truth dataset with top_k={args.top_k}...")
     result = run_evaluation(dataset_path=args.dataset, top_k=args.top_k)
 
     m = result.summary_metrics
@@ -62,16 +63,24 @@ def main():
     print(f"Benchmark Run ID: {result.run_id}")
     print(f"Total Test Cases: {result.total_examples} (Passed: {result.successful_examples}, Failed: {result.failed_examples})")
     print("---------------------------------------------------------------------")
-    print("RETRIEVAL PERFORMANCE:")
+    print("1. RETRIEVAL PERFORMANCE (BM25 + Dense RRF + Cross-Encoder):")
     print(f"  • Precision@k:                     {m.precision_at_k:.2%}")
     print(f"  • Recall@k:                        {m.recall_at_k:.2%}")
     print(f"  • Mean Reciprocal Rank (MRR):      {m.mrr:.4f}")
-    print("\nANSWER QUALITY & FAITHFULNESS:")
+    print("\n2. DUAL SCORING (Exact Match vs LLM-as-Judge):")
+    print(f"  • Exact Match (Factual):           {m.avg_exact_match:.2%}")
+    print(f"  • LLM-as-Judge (Open-Ended):       {m.avg_llm_judge_score:.2%}")
+    print("\n3. RAGAS METRICS SCORECARD:")
+    print(f"  • RAGAS Faithfulness:              {m.ragas_faithfulness:.2%}")
+    print(f"  • RAGAS Answer Relevance:          {m.ragas_answer_relevance:.2%}")
+    print(f"  • RAGAS Context Precision:         {m.ragas_context_precision:.2%}")
+    print(f"  • RAGAS Context Recall:            {m.ragas_context_recall:.2%}")
+    print("\n4. GROUNDEDNESS & REFUSAL INTEGRITY:")
     print(f"  • Groundedness Score:              {m.groundedness_score:.2%}")
     print(f"  • Relevance Score:                 {m.relevance_score:.2%}")
     print(f"  • Citation Correctness:            {m.citation_correctness:.2%}")
     print(f"  • Insufficient-Context Accuracy:   {m.insufficient_context_accuracy:.2%}")
-    print("\nLATENCY & RELIABILITY:")
+    print("\n5. LATENCY & RELIABILITY:")
     print(f"  • Avg Retrieval Latency:           {m.avg_retrieval_ms:.2f} ms")
     print(f"  • Avg Generation Latency:          {m.avg_generation_ms:.2f} ms")
     print(f"  • Avg Total Latency:               {m.avg_total_ms:.2f} ms")

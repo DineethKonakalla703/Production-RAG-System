@@ -34,7 +34,7 @@ def check_backend_health():
 # -----------------------------------------------------------------------------
 
 st.sidebar.title("🔍 RAG System Control")
-st.sidebar.caption("Production Architecture with Telemetry & Evaluation")
+st.sidebar.caption("Hybrid BM25 + Dense RRF + Cross-Encoder Reranker")
 
 is_online, health_info = check_backend_health()
 
@@ -53,7 +53,7 @@ else:
     )
 
 st.sidebar.markdown("---")
-st.sidebar.subheader("📡 Observability Status")
+st.sidebar.subheader("📡 Observability & Tracing")
 if is_online:
     cfg = health_info.get("config", {})
     st.sidebar.markdown(
@@ -62,13 +62,19 @@ if is_online:
     st.sidebar.markdown(
         f"- **Arize Phoenix:** {'🟢 Enabled' if cfg.get('phoenix_tracing') else '⚪ Inactive'}"
     )
-    st.sidebar.markdown("- **Local Logging:** 🟢 Active (Structured)")
+    st.sidebar.markdown("- **Query Audit Trail:** 🟢 Active (Logging every query)")
 else:
     st.sidebar.info("Awaiting backend connection to inspect telemetry.")
 
 nav_choice = st.sidebar.radio(
     "Navigation",
-    ["💬 Question Answering", "📁 Document Management", "📊 Evaluation Dashboard", "⚙️ System Diagnostics"],
+    [
+        "💬 Question Answering",
+        "📁 Document Management",
+        "📊 Evaluation Dashboard",
+        "📡 Retrieval Audit Logs",
+        "⚙️ System Diagnostics",
+    ],
 )
 
 st.sidebar.markdown("---")
@@ -81,8 +87,7 @@ st.sidebar.caption("Production RAG System v0.1.0")
 if nav_choice == "💬 Question Answering":
     st.title("💬 Grounded Question Answering")
     st.markdown(
-        "Ask questions about your uploaded documents. Answers are verified against retrieved context "
-        "and will decline to answer if evidence is insufficient."
+        "Ask questions about your uploaded documents. Powered by **Hybrid BM25 + Dense RRF** and a **Cross-Encoder Re-ranker**."
     )
 
     if not is_online:
@@ -100,7 +105,7 @@ if nav_choice == "💬 Question Answering":
         query_btn = st.button("Submit Question", type="primary")
 
         if query_btn and question_input:
-            with st.spinner("Retrieving evidence and generating answer..."):
+            with st.spinner("Retrieving evidence (BM25 + Dense RRF + Cross-Encoder) and generating answer..."):
                 try:
                     payload = {"question": question_input, "top_k": top_k_select}
                     resp = httpx.post(f"{API_BASE_URL}/query", json=payload, timeout=30.0)
@@ -128,7 +133,7 @@ if nav_choice == "💬 Question Answering":
                             st.markdown("#### 📚 Supporting Citations")
                             for cit in citations:
                                 with st.expander(
-                                    f"Citation [{cit.get('citation_id')}]: {cit.get('filename')} (Score: {cit.get('score', 0):.2f})"
+                                    f"Citation [{cit.get('citation_id')}]: {cit.get('filename')} (Relevance: {cit.get('score', 0):.2f})"
                                 ):
                                     st.markdown(f"**Chunk Index:** {cit.get('chunk_index')}")
                                     st.markdown(f"**Excerpt:** *\"{cit.get('excerpt')}\"*")
@@ -136,11 +141,11 @@ if nav_choice == "💬 Question Answering":
                         # Retrieved Chunks Details
                         chunks = data.get("retrieved_chunks", [])
                         if chunks:
-                            with st.expander(f"🔍 Inspect All Retrieved Chunks ({len(chunks)})"):
+                            with st.expander(f"🔍 Inspect All Re-ranked Candidate Chunks ({len(chunks)})"):
                                 for i, chunk in enumerate(chunks, 1):
                                     st.markdown(
                                         f"**Passage {i}** — `{chunk.get('filename')}` | "
-                                        f"Relevance Score: `{chunk.get('score'):.4f}`"
+                                        f"Re-rank Score: `{chunk.get('score'):.4f}`"
                                     )
                                     st.code(chunk.get("content"), language="markdown")
                                     st.divider()
@@ -156,12 +161,12 @@ if nav_choice == "💬 Question Answering":
 # -----------------------------------------------------------------------------
 elif nav_choice == "📁 Document Management":
     st.title("📁 Document Management")
-    st.markdown("Upload and manage documents indexed in the ChromaDB persistent vector store.")
+    st.markdown("Upload and manage documents indexed in ChromaDB and the BM25 lexical corpus.")
 
     if not is_online:
         st.error("Backend API is offline. Please start FastAPI to manage documents.")
     else:
-        tab_upload, tab_sample, tab_list = st.tabs(["Upload New File", "Ingest Sample Benchmark Data", "Indexed Documents"])
+        tab_upload, tab_sample, tab_list = st.tabs(["Upload New File", "Ingest Full Benchmark Corpus", "Indexed Documents"])
 
         with tab_upload:
             st.subheader("Upload Document")
@@ -206,17 +211,20 @@ elif nav_choice == "📁 Document Management":
                             st.error(f"Upload error: {ex}")
 
         with tab_sample:
-            st.subheader("Load Built-in Evaluation Benchmark Documents")
+            st.subheader("Load Full Evaluation Benchmark Corpus (3 Documents)")
             st.markdown(
-                "Quickly ingest the pre-packaged architectural specifications (`acme_platform_architecture.md`) "
-                "and incident response playbook (`incident_response_playbook.txt`) for immediate testing and evaluation."
+                "Ingest the complete architectural ground truth:\n"
+                "1. `acme_platform_architecture.md` (System components, disaster recovery, database & cache tiers)\n"
+                "2. `incident_response_playbook.txt` (SEV-1/2/3 SLAs, Incident Commander protocol, post-mortems)\n"
+                "3. `api_security_standards.md` (TLS 1.3, AES-256-GCM, rate limits, CORS, vulnerability remediation)"
             )
-            if st.button("Load Built-in Sample Documents"):
+            if st.button("Load All 3 Benchmark Documents"):
                 sample_files = [
                     ("data/sample_documents/acme_platform_architecture.md", "acme_platform_architecture.md"),
                     ("data/sample_documents/incident_response_playbook.txt", "incident_response_playbook.txt"),
+                    ("data/sample_documents/api_security_standards.md", "api_security_standards.md"),
                 ]
-                with st.spinner("Ingesting sample documents..."):
+                with st.spinner("Ingesting benchmark documents..."):
                     loaded_count = 0
                     for path, name in sample_files:
                         if os.path.exists(path):
@@ -226,7 +234,7 @@ elif nav_choice == "📁 Document Management":
                             r = httpx.post(f"{API_BASE_URL}/documents/upload", files=files, timeout=30.0)
                             if r.status_code == 201:
                                 loaded_count += 1
-                    st.success(f"Successfully ingested {loaded_count} sample documents into ChromaDB!")
+                    st.success(f"Successfully ingested {loaded_count} benchmark documents into ChromaDB & BM25!")
                     st.rerun()
 
         with tab_list:
@@ -239,7 +247,7 @@ elif nav_choice == "📁 Document Management":
                     st.markdown(f"**Total Documents:** {len(docs)}")
 
                     if not docs:
-                        st.info("No documents are currently indexed in ChromaDB.")
+                        st.info("No documents are currently indexed.")
                     else:
                         for d in docs:
                             with st.container(border=True):
@@ -273,10 +281,10 @@ elif nav_choice == "📁 Document Management":
 # View 3: Evaluation Dashboard
 # -----------------------------------------------------------------------------
 elif nav_choice == "📊 Evaluation Dashboard":
-    st.title("📊 RAG Evaluation & Benchmarking Dashboard")
+    st.title("📊 Advanced RAG Evaluation & Benchmarking Dashboard")
     st.markdown(
-        "Evaluate retrieval precision, recall, MRR, groundedness, relevance, citation correctness, "
-        "and insufficient-context handling across a ground-truth dataset."
+        "Automated benchmark across 60 ground-truth questions probing failure modes. Features **Exact Match** for factual answers, "
+        "**LLM-as-a-Judge** for open-ended synthesis, and full **RAGAS** scorecards."
     )
 
     if not is_online:
@@ -284,14 +292,14 @@ elif nav_choice == "📊 Evaluation Dashboard":
     else:
         eval_action_col1, eval_action_col2 = st.columns([2, 1])
         with eval_action_col1:
-            st.markdown("Run reproducible benchmark on `data/evaluation/dataset.json`.")
+            st.markdown("Runs evaluation harness across all 60 test questions in `data/evaluation/dataset.json`.")
         with eval_action_col2:
-            run_eval_btn = st.button("🚀 Run Evaluation Benchmark", type="primary")
+            run_eval_btn = st.button("🚀 Run 60-Item Evaluation Benchmark", type="primary")
 
         if run_eval_btn:
-            with st.spinner("Executing evaluation pipeline across all test examples..."):
+            with st.spinner("Executing evaluation pipeline and scoring outputs automatically..."):
                 try:
-                    resp = httpx.post(f"{API_BASE_URL}/evaluation/run", json={}, timeout=60.0)
+                    resp = httpx.post(f"{API_BASE_URL}/evaluation/run", json={}, timeout=120.0)
                     if resp.status_code == 200:
                         st.success("Evaluation completed successfully!")
                         st.session_state["latest_eval"] = resp.json()
@@ -300,12 +308,12 @@ elif nav_choice == "📊 Evaluation Dashboard":
                 except Exception as ex:
                     st.error(f"Error triggering evaluation: {ex}")
 
-        # Display results (either latest run from session or loaded from disk)
+        # Display results
         eval_runs_resp = httpx.get(f"{API_BASE_URL}/evaluation/results", timeout=5.0)
         saved_runs = eval_runs_resp.json() if eval_runs_resp.status_code == 200 else []
 
         if not saved_runs and "latest_eval" not in st.session_state:
-            st.info("No evaluation runs recorded yet. Click 'Run Evaluation Benchmark' above to execute.")
+            st.info("No evaluation runs recorded yet. Click 'Run 60-Item Evaluation Benchmark' to execute.")
         else:
             selected_run = None
             if saved_runs:
@@ -320,57 +328,116 @@ elif nav_choice == "📊 Evaluation Dashboard":
 
             if selected_run:
                 summary = selected_run.get("summary_metrics", {})
-                st.subheader(f"Summary Metrics — Run `{selected_run.get('run_id')}`")
+                st.subheader(f"Summary Scorecard — Run `{selected_run.get('run_id')}`")
 
-                # Metrics Category 1: Retrieval
-                st.markdown("#### 🎯 Retrieval Metrics")
+                # Section 1: Dual Scoring
+                st.markdown("#### ⚖️ Dual Scoring Engine (Exact Match vs LLM-as-Judge)")
+                d_c1, d_c2 = st.columns(2)
+                d_c1.metric("Exact Match (Factual Questions)", f"{summary.get('avg_exact_match', 0):.2%}")
+                d_c2.metric("LLM-as-Judge (Open-Ended Questions)", f"{summary.get('avg_llm_judge_score', 0):.2%}")
+
+                # Section 2: RAGAS Metrics
+                st.markdown("#### 📐 RAGAS Metrics Scorecard")
+                rg_c1, rg_c2, rg_c3, rg_c4 = st.columns(4)
+                rg_c1.metric("Faithfulness", f"{summary.get('ragas_faithfulness', 0):.2%}")
+                rg_c2.metric("Answer Relevance", f"{summary.get('ragas_answer_relevance', 0):.2%}")
+                rg_c3.metric("Context Precision", f"{summary.get('ragas_context_precision', 0):.2%}")
+                rg_c4.metric("Context Recall", f"{summary.get('ragas_context_recall', 0):.2%}")
+
+                # Section 3: Retrieval Metrics
+                st.markdown("#### 🎯 Multi-Stage Retrieval Performance")
                 r_c1, r_c2, r_c3 = st.columns(3)
                 r_c1.metric("Precision@k", f"{summary.get('precision_at_k', 0):.2%}")
                 r_c2.metric("Recall@k", f"{summary.get('recall_at_k', 0):.2%}")
-                r_c3.metric("MRR (Mean Reciprocal Rank)", f"{summary.get('mrr', 0):.4f}")
+                r_c3.metric("Mean Reciprocal Rank (MRR)", f"{summary.get('mrr', 0):.4f}")
 
-                # Metrics Category 2: Answer Quality & Faithfulness
-                st.markdown("#### ⚖️ Answer Quality & Faithfulness")
-                q_c1, q_c2, q_c3, q_c4 = st.columns(4)
-                q_c1.metric("Groundedness", f"{summary.get('groundedness_score', 0):.2%}")
-                q_c2.metric("Relevance", f"{summary.get('relevance_score', 0):.2%}")
-                q_c3.metric("Citation Correctness", f"{summary.get('citation_correctness', 0):.2%}")
-                q_c4.metric("Insufficient-Context Accuracy", f"{summary.get('insufficient_context_accuracy', 0):.2%}")
-
-                # Metrics Category 3: Latency & Reliability
-                st.markdown("#### ⏱️ Latency & Reliability")
+                # Section 4: Operational & Reliability
+                st.markdown("#### ⏱️ Latency & Integrity")
                 l_c1, l_c2, l_c3, l_c4 = st.columns(4)
-                l_c1.metric("Avg Retrieval", f"{summary.get('avg_retrieval_ms', 0):.1f} ms")
-                l_c2.metric("Avg Generation", f"{summary.get('avg_generation_ms', 0):.1f} ms")
+                l_c1.metric("Insufficient-Context Accuracy", f"{summary.get('insufficient_context_accuracy', 0):.2%}")
+                l_c2.metric("Citation Correctness", f"{summary.get('citation_correctness', 0):.2%}")
                 l_c3.metric("Avg Total Latency", f"{summary.get('avg_total_ms', 0):.1f} ms")
                 l_c4.metric("Error Rate", f"{summary.get('error_rate', 0):.2%}")
 
-                # Individual Sample Breakdown
+                # Sample Breakdown
                 st.markdown("---")
                 st.subheader("📋 Sample-by-Sample Inspection")
                 samples = selected_run.get("sample_results", [])
                 for s in samples:
                     status_emoji = "✅" if s.get("status") == "success" else "❌"
-                    with st.expander(f"{status_emoji} [{s.get('example_id')}] {s.get('question')}"):
+                    q_type = s.get("question_type", "factual")
+                    with st.expander(f"{status_emoji} [{s.get('example_id')}] ({q_type.upper()}) {s.get('question')}"):
                         st.markdown(f"**Generated Answer:** {s.get('generated_answer')}")
                         st.markdown(f"**Expected Gold Answer:** {s.get('expected_answer')}")
+
+                        if q_type == "factual":
+                            st.info(f"**Exact Match Score:** `{s.get('exact_match_score', 0):.2f}`")
+                        else:
+                            st.info(f"**LLM-as-Judge Score:** `{s.get('llm_judge_score', 0):.2f}` | **Rationale:** {s.get('judge_rationale')}")
+
                         sc1, sc2, sc3, sc4 = st.columns(4)
-                        sc1.markdown(f"- **Precision:** `{s.get('retrieval_precision'):.2f}`")
-                        sc2.markdown(f"- **Recall:** `{s.get('retrieval_recall'):.2f}`")
-                        sc3.markdown(f"- **Groundedness:** `{s.get('groundedness'):.2f}`")
-                        sc4.markdown(f"- **Relevance:** `{s.get('relevance'):.2f}`")
-                        st.markdown(
-                            f"- **Retrieved Sources:** `{s.get('retrieved_sources')}` | "
-                            f"**Expected Sources:** `{s.get('expected_sources')}`"
-                        )
-                        st.markdown(
-                            f"- **Citation Correct:** `{s.get('citation_correct')}` | "
-                            f"- **Declined Out-of-Domain:** `{s.get('insufficient_context_detected')}`"
-                        )
+                        sc1.markdown(f"- **RAGAS Faithfulness:** `{s.get('ragas_faithfulness', 0):.2f}`")
+                        sc2.markdown(f"- **RAGAS Relevance:** `{s.get('ragas_answer_relevance', 0):.2f}`")
+                        sc3.markdown(f"- **RAGAS C-Precision:** `{s.get('ragas_context_precision', 0):.2f}`")
+                        sc4.markdown(f"- **RAGAS C-Recall:** `{s.get('ragas_context_recall', 0):.2f}`")
 
 
 # -----------------------------------------------------------------------------
-# View 4: System Diagnostics & Observability
+# View 4: Retrieval Instrumentation & Audit Log
+# -----------------------------------------------------------------------------
+elif nav_choice == "📡 Retrieval Audit Logs":
+    st.title("📡 Retrieval Instrumentation & Query Audit Log")
+    st.markdown(
+        "Inspect every query, the candidate chunks returned, their similarity scores, and "
+        "whether the final synthesized answer **actually used each chunk**."
+    )
+
+    if not is_online:
+        st.error("Backend API is offline.")
+    else:
+        try:
+            audit_resp = httpx.get(f"{API_BASE_URL}/telemetry/queries", timeout=5.0)
+            if audit_resp.status_code == 200:
+                audit_logs = audit_resp.json()
+                if not audit_logs:
+                    st.info("No query audit records found yet. Ask a question in '💬 Question Answering' to populate logs.")
+                else:
+                    st.markdown(f"**Total Queries Logged:** {len(audit_logs)}")
+                    for entry in audit_logs:
+                        with st.container(border=True):
+                            head_col1, head_col2 = st.columns([3, 1])
+                            with head_col1:
+                                st.markdown(f"#### ❓ \"{entry.get('query')}\"")
+                                st.caption(f"Query ID: `{entry.get('query_id')}` | Timestamp: {entry.get('timestamp')[:19]}")
+                            with head_col2:
+                                u_rate = entry.get("chunk_utilization_rate", 0.0)
+                                st.metric("Chunk Utilization", f"{u_rate:.1%}")
+
+                            st.markdown(f"**Final Answer:** {entry.get('answer_snippet')}")
+
+                            # Table of returned chunks with scores and utilization flag
+                            chunks = entry.get("retrieved_chunks", [])
+                            if chunks:
+                                st.markdown("##### Returned Chunks & Answer Usage Breakdown:")
+                                for ch in chunks:
+                                    used_badge = "🟢 USED IN ANSWER" if ch.get("used_in_final_answer") else "⚪ UNUSED"
+                                    c_col1, c_col2, c_col3 = st.columns([2, 1, 1])
+                                    with c_col1:
+                                        st.markdown(f"**{ch.get('filename')}** (Chunk {ch.get('chunk_index')})")
+                                        st.caption(ch.get("snippet"))
+                                    with c_col2:
+                                        st.markdown(f"Similarity Score: `{ch.get('similarity_score'):.4f}`")
+                                    with c_col3:
+                                        st.markdown(f"**Status:** {used_badge}")
+                                    st.divider()
+            else:
+                st.error(f"Failed to fetch audit logs: {audit_resp.text}")
+        except Exception as ex:
+            st.error(f"Error fetching audit records: {ex}")
+
+
+# -----------------------------------------------------------------------------
+# View 5: System Diagnostics
 # -----------------------------------------------------------------------------
 elif nav_choice == "⚙️ System Diagnostics":
     st.title("⚙️ System Diagnostics & Observability")
@@ -382,12 +449,11 @@ elif nav_choice == "⚙️ System Diagnostics":
         st.subheader("Health Status")
         st.json(health_info)
 
-        st.subheader("Observability Configuration")
+        st.subheader("Observability & Architecture Stack")
         st.markdown(
             """
-            This system supports non-invasive telemetry tracing:
-            - **LangSmith**: Enable by setting `LANGCHAIN_TRACING_V2=true` and `LANGCHAIN_API_KEY` in `.env`.
-            - **Arize Phoenix**: Enable by setting `ENABLE_PHOENIX=true` in `.env`.
-            - **Local Structured Logging**: Always active with millisecond timing and sensitive credential redaction.
+            - **Retrieval Pipeline**: Hybrid BM25 (`rank_bm25`) + Dense Vector Search (`ChromaDB`) + Cross-Encoder Re-ranker (`sentence-transformers`).
+            - **Evaluation Engine**: Dual Scoring (Exact Match for Factual + LLM-as-Judge for Open-Ended) + RAGAS Scorecards.
+            - **Telemetry**: Query Audit Trail with Chunk Utilization Tracking + Optional LangSmith & Arize Phoenix.
             """
         )

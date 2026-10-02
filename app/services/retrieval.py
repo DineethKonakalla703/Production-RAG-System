@@ -1,13 +1,15 @@
-"""Retrieval service for querying ChromaDB vector store."""
+"""Retrieval service supporting Dense, BM25 Hybrid Fusion, and Cross-Encoder Re-ranking."""
 
-import logging
 import time
-from typing import List, Tuple
+import logging
+from typing import List, Tuple, Optional
 from langchain_core.documents import Document
 
 from app.config import get_settings
 from app.models.schemas import RetrievedChunk
 from app.services.vector_store import get_vector_store_manager
+from app.services.hybrid_retrieval import hybrid_search
+from app.services.reranker import get_reranker
 from app.services.telemetry import trace_span
 
 logger = logging.getLogger("rag_system.retrieval")
@@ -15,10 +17,12 @@ logger = logging.getLogger("rag_system.retrieval")
 
 def retrieve_relevant_chunks(
     question: str,
-    top_k: int = None,
-    score_threshold: float = None,
+    top_k: Optional[int] = None,
+    score_threshold: Optional[float] = None,
+    use_hybrid: bool = True,
+    use_reranker: bool = True,
 ) -> Tuple[List[RetrievedChunk], float]:
-    """Retrieve top-k relevant chunks exceeding the similarity score threshold.
+    """Retrieve relevant chunks using dense/hybrid search and cross-encoder re-ranking.
 
     Returns:
         Tuple of (list of RetrievedChunk objects, retrieval duration in ms)
@@ -32,17 +36,34 @@ def retrieve_relevant_chunks(
     )
 
     t0 = time.perf_counter()
-    with trace_span("retrieval.query", {"question": question[:100], "top_k": k, "threshold": threshold}):
-        store = get_vector_store_manager()
-        raw_results: List[Tuple[Document, float]] = store.similarity_search_with_score(
-            query=question,
-            top_k=k,
-        )
+    with trace_span(
+        "retrieval.pipeline",
+        {"question": question[:100], "top_k": k, "hybrid": use_hybrid, "rerank": use_reranker},
+    ):
+        raw_candidates: List[RetrievedChunk] = []
 
-        retrieved_chunks: List[RetrievedChunk] = []
-        for doc, score in raw_results:
-            if score >= threshold:
-                retrieved_chunks.append(
+        if use_hybrid:
+            # Multi-stage Stage 1: Hybrid BM25 + Dense RRF Search
+            hybrid_results = hybrid_search(query=question, top_k=max(k * 2, 8))
+            for item in hybrid_results:
+                doc = item["document"]
+                raw_candidates.append(
+                    RetrievedChunk(
+                        chunk_id=doc.metadata.get("chunk_id", "unknown"),
+                        document_id=doc.metadata.get("document_id", "unknown"),
+                        filename=doc.metadata.get("filename", "unknown"),
+                        chunk_index=int(doc.metadata.get("chunk_index", 0)),
+                        content=doc.page_content,
+                        score=item["normalized_rrf_score"],
+                    )
+                )
+
+        if not raw_candidates:
+            # Fallback / Pure Dense Search
+            store = get_vector_store_manager()
+            dense_results = store.similarity_search_with_score(query=question, top_k=max(k * 2, 8))
+            for doc, score in dense_results:
+                raw_candidates.append(
                     RetrievedChunk(
                         chunk_id=doc.metadata.get("chunk_id", "unknown"),
                         document_id=doc.metadata.get("document_id", "unknown"),
@@ -53,9 +74,20 @@ def retrieve_relevant_chunks(
                     )
                 )
 
-        retrieval_ms = (time.perf_counter() - t0) * 1000.0
+        # Multi-stage Stage 2: Cross-Encoder Re-ranking
+        if use_reranker and raw_candidates:
+            reranker = get_reranker()
+            reranked_chunks = reranker.rerank(query=question, candidates=raw_candidates, top_k=k)
+        else:
+            raw_candidates.sort(key=lambda x: x.score, reverse=True)
+            reranked_chunks = raw_candidates[:k]
+
+        # Stage 3: Score threshold filtering
+        final_chunks = [c for c in reranked_chunks if c.score >= threshold]
+
+        elapsed_ms = (time.perf_counter() - t0) * 1000.0
         logger.info(
-            f"Retrieved {len(retrieved_chunks)}/{len(raw_results)} chunks above threshold {threshold} "
-            f"in {retrieval_ms:.2f}ms"
+            f"Retrieval complete: {len(final_chunks)}/{len(raw_candidates)} chunks passed threshold {threshold} "
+            f"in {elapsed_ms:.2f}ms"
         )
-        return retrieved_chunks, round(retrieval_ms, 2)
+        return final_chunks, round(elapsed_ms, 2)
