@@ -1,0 +1,135 @@
+"""Application configuration management with Pydantic Settings."""
+
+import os
+import logging
+from pathlib import Path
+from typing import Optional, Literal, Dict, Any
+from pydantic import Field, field_validator, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+logger = logging.getLogger("rag_system.config")
+
+
+class Settings(BaseSettings):
+    """Production RAG application settings with runtime validation."""
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        case_sensitive=False,
+    )
+
+    # Core Application
+    APP_ENV: Literal["development", "production", "test"] = "development"
+    APP_HOST: str = "0.0.0.0"
+    APP_PORT: int = 8000
+    LOG_LEVEL: str = "INFO"
+
+    # Storage Paths
+    UPLOAD_DIR: Path = Path("data/uploads")
+    CHROMA_PERSIST_DIR: Path = Path("data/chroma")
+    CHROMA_COLLECTION_NAME: str = "rag_documents"
+    MAX_UPLOAD_SIZE_MB: int = Field(default=25, ge=1, le=100)
+
+    # Chunking & Processing
+    CHUNK_SIZE: int = Field(default=800, ge=100, le=4000)
+    CHUNK_OVERLAP: int = Field(default=150, ge=0, le=1000)
+
+    # Retrieval Configuration
+    TOP_K: int = Field(default=4, ge=1, le=20)
+    SIMILARITY_SCORE_THRESHOLD: float = Field(default=0.2, ge=0.0, le=1.0)
+
+    # LLM Configuration
+    LLM_PROVIDER: Literal["mock", "openai"] = "mock"
+    LLM_MODEL: str = "mock-rag-model"
+    LLM_TEMPERATURE: float = Field(default=0.0, ge=0.0, le=1.0)
+    LLM_MAX_TOKENS: int = Field(default=1024, ge=64, le=4096)
+    OPENAI_API_KEY: Optional[str] = None
+
+    # Embedding Configuration
+    EMBEDDING_PROVIDER: Literal["mock", "openai"] = "mock"
+    EMBEDDING_MODEL: str = "mock-embeddings"
+
+    # Observability - LangSmith
+    LANGCHAIN_TRACING_V2: bool = False
+    LANGCHAIN_ENDPOINT: str = "https://api.smith.langchain.com"
+    LANGCHAIN_API_KEY: Optional[str] = None
+    LANGCHAIN_PROJECT: str = "production-rag-system"
+
+    # Observability - Arize Phoenix
+    ENABLE_PHOENIX: bool = False
+    PHOENIX_COLLECTOR_ENDPOINT: str = "http://localhost:6006"
+
+    # Evaluation Paths
+    EVALUATION_DATASET_PATH: Path = Path("data/evaluation/dataset.json")
+    EVALUATION_RESULTS_DIR: Path = Path("data/evaluation/results")
+
+    @field_validator("CHUNK_OVERLAP")
+    @classmethod
+    def validate_overlap(cls, v: int, info) -> int:
+        chunk_size = info.data.get("CHUNK_SIZE", 800)
+        if v >= chunk_size:
+            raise ValueError(f"CHUNK_OVERLAP ({v}) must be strictly less than CHUNK_SIZE ({chunk_size})")
+        return v
+
+    @model_validator(mode="after")
+    def validate_provider_keys(self) -> "Settings":
+        """Verify API keys for paid/external providers while keeping mock providers keyless."""
+        if self.LLM_PROVIDER == "openai" and not self.OPENAI_API_KEY:
+            raise ValueError(
+                "OPENAI_API_KEY environment variable is required when LLM_PROVIDER is set to 'openai'. "
+                "Set OPENAI_API_KEY in your .env file or choose LLM_PROVIDER='mock'."
+            )
+        if self.EMBEDDING_PROVIDER == "openai" and not self.OPENAI_API_KEY:
+            raise ValueError(
+                "OPENAI_API_KEY environment variable is required when EMBEDDING_PROVIDER is set to 'openai'. "
+                "Set OPENAI_API_KEY in your .env file or choose EMBEDDING_PROVIDER='mock'."
+            )
+        if self.LANGCHAIN_TRACING_V2 and not self.LANGCHAIN_API_KEY:
+            logger.warning(
+                "LANGCHAIN_TRACING_V2 is enabled but LANGCHAIN_API_KEY is not set. LangSmith tracing will be inactive."
+            )
+        return self
+
+    def ensure_directories(self) -> None:
+        """Create necessary directories safely."""
+        self.UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+        self.CHROMA_PERSIST_DIR.mkdir(parents=True, exist_ok=True)
+        self.EVALUATION_RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+        if self.EVALUATION_DATASET_PATH.parent:
+            self.EVALUATION_DATASET_PATH.parent.mkdir(parents=True, exist_ok=True)
+
+    def get_public_status(self) -> Dict[str, Any]:
+        """Return safe, non-sensitive system status for diagnostics and UI."""
+        return {
+            "app_env": self.APP_ENV,
+            "llm_provider": self.LLM_PROVIDER,
+            "llm_model": self.LLM_MODEL,
+            "embedding_provider": self.EMBEDDING_PROVIDER,
+            "embedding_model": self.EMBEDDING_MODEL,
+            "chunk_size": self.CHUNK_SIZE,
+            "chunk_overlap": self.CHUNK_OVERLAP,
+            "top_k": self.TOP_K,
+            "langsmith_tracing": bool(self.LANGCHAIN_TRACING_V2 and self.LANGCHAIN_API_KEY),
+            "phoenix_tracing": bool(self.ENABLE_PHOENIX),
+            "max_upload_size_mb": self.MAX_UPLOAD_SIZE_MB,
+        }
+
+
+_settings_instance: Optional[Settings] = None
+
+
+def get_settings() -> Settings:
+    """Singleton getter for application settings."""
+    global _settings_instance
+    if _settings_instance is None:
+        _settings_instance = Settings()
+        _settings_instance.ensure_directories()
+    return _settings_instance
+
+
+def reset_settings() -> None:
+    """Reset settings singleton (used primarily in tests)."""
+    global _settings_instance
+    _settings_instance = None

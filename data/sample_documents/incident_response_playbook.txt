@@ -1,0 +1,14 @@
+Acme Enterprise Incident Response Playbook
+
+1. Incident Severity Levels
+- SEV-1 (Critical Outage): Total system downtime or data integrity breach affecting multiple customers. Initial incident response SLA is 15 minutes.
+- SEV-2 (Major Degradation): Significant performance degradation or core feature outage with a viable workaround. Initial response SLA is 30 minutes.
+- SEV-3 (Minor Issue): Non-critical defect affecting a limited set of users. Initial response SLA is 2 hours.
+
+2. Incident Commander Protocol
+- The on-call Site Reliability Engineer (SRE) automatically assumes the Incident Commander role.
+- Communications must be broadcast on the designated incident Slack channel every 20 minutes during SEV-1 events.
+
+3. Post-Incident Review
+- A formal post-mortem review document must be completed within 72 hours of incident resolution for all SEV-1 incidents.
+- Root cause analysis and action items must be assigned in Jira within 5 business days.

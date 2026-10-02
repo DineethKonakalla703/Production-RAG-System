@@ -1,0 +1,203 @@
+"""Pydantic schemas for request, response, and evaluation data validation."""
+
+from typing import List, Optional, Dict, Any
+from pydantic import BaseModel, Field
+
+
+# ---------------------------------------------------------------------------
+# Document Ingestion Models
+# ---------------------------------------------------------------------------
+
+class DocumentInfo(BaseModel):
+    """Information about an ingested document."""
+    document_id: str = Field(..., description="Unique document hash or identifier")
+    filename: str = Field(..., description="Original filename")
+    file_type: str = Field(..., description="File extension/type (pdf, txt, md)")
+    file_size_bytes: int = Field(..., description="File size in bytes")
+    total_chunks: int = Field(..., description="Number of text chunks created")
+    created_at: str = Field(..., description="Ingestion ISO timestamp")
+
+
+class DocumentUploadResponse(BaseModel):
+    """Response returned upon document upload and indexing."""
+    document_id: str
+    filename: str
+    file_type: str
+    total_chunks: int
+    status: str = Field(default="indexed", description="Status (indexed, replaced, error)")
+    message: str
+
+
+class DocumentListResponse(BaseModel):
+    """Response returning all indexed documents."""
+    documents: List[DocumentInfo]
+    total_count: int
+
+
+class DocumentDeleteResponse(BaseModel):
+    """Response returning document deletion result."""
+    document_id: str
+    filename: str
+    deleted_chunks: int
+    status: str = "deleted"
+    message: str
+
+
+# ---------------------------------------------------------------------------
+# Retrieval and Query Models
+# ---------------------------------------------------------------------------
+
+class QueryRequest(BaseModel):
+    """Incoming user question request."""
+    question: str = Field(
+        ...,
+        min_length=2,
+        max_length=2000,
+        description="The natural language question to be answered",
+        examples=["What are the key findings of the Q3 security report?"],
+    )
+    top_k: Optional[int] = Field(
+        default=None,
+        ge=1,
+        le=20,
+        description="Optional override for number of chunks to retrieve",
+    )
+    score_threshold: Optional[float] = Field(
+        default=None,
+        ge=0.0,
+        le=1.0,
+        description="Optional minimum similarity score threshold",
+    )
+
+
+class RetrievedChunk(BaseModel):
+    """A single retrieved chunk with metadata and similarity score."""
+    chunk_id: str
+    document_id: str
+    filename: str
+    chunk_index: int
+    content: str
+    score: float = Field(..., description="Similarity/relevance score between 0.0 and 1.0")
+
+
+class SourceCitation(BaseModel):
+    """Citation referencing specific retrieved evidence."""
+    citation_id: int
+    document_id: str
+    filename: str
+    chunk_index: int
+    excerpt: str
+    score: float
+
+
+class QueryTiming(BaseModel):
+    """Execution latency profile in milliseconds."""
+    retrieval_ms: float
+    llm_generation_ms: float
+    total_ms: float
+
+
+class QueryResponse(BaseModel):
+    """Complete answer response from the RAG pipeline."""
+    question: str
+    answer: str
+    insufficient_context: bool = Field(
+        ...,
+        description="True if context lacked sufficient evidence to answer",
+    )
+    citations: List[SourceCitation] = Field(
+        default_factory=list,
+        description="Citations directly referenced by or supporting the answer",
+    )
+    retrieved_chunks: List[RetrievedChunk] = Field(
+        default_factory=list,
+        description="All retrieved chunks that met score thresholds",
+    )
+    timing: QueryTiming
+
+
+# ---------------------------------------------------------------------------
+# Evaluation Models
+# ---------------------------------------------------------------------------
+
+class EvaluationExample(BaseModel):
+    """Single item in the evaluation ground-truth dataset."""
+    id: str
+    question: str
+    expected_answer: str
+    expected_document: Optional[str] = None
+    expected_passages: List[str] = Field(default_factory=list)
+    key_facts: List[str] = Field(default_factory=list)
+    is_insufficient_context: bool = Field(
+        default=False,
+        description="True if question is an adversarial/out-of-domain test where model should decline",
+    )
+
+
+class EvaluationMetrics(BaseModel):
+    """Aggregated evaluation metrics for a test run."""
+    # Retrieval metrics
+    precision_at_k: float = Field(..., description="Proportion of retrieved chunks that are relevant")
+    recall_at_k: float = Field(..., description="Proportion of relevant chunks that were retrieved")
+    mrr: float = Field(..., description="Mean Reciprocal Rank of first relevant chunk")
+    # Answer quality metrics
+    groundedness_score: float = Field(..., description="Degree to which answer is supported by context (0-1)")
+    relevance_score: float = Field(..., description="Degree to which answer answers the question (0-1)")
+    citation_correctness: float = Field(..., description="Proportion of citations pointing to valid retrieved sources")
+    insufficient_context_accuracy: float = Field(..., description="Accuracy on out-of-domain questions")
+    # Latency and reliability
+    avg_retrieval_ms: float
+    avg_generation_ms: float
+    avg_total_ms: float
+    error_rate: float
+
+
+class EvaluationSampleResult(BaseModel):
+    """Result for an individual evaluation sample."""
+    example_id: str
+    question: str
+    expected_answer: str
+    generated_answer: str
+    retrieved_sources: List[str]
+    expected_sources: List[str]
+    retrieval_precision: float
+    retrieval_recall: float
+    reciprocal_rank: float
+    groundedness: float
+    relevance: float
+    citation_correct: bool
+    insufficient_context_detected: bool
+    expected_insufficient: bool
+    timing_ms: float
+    status: str
+    error: Optional[str] = None
+
+
+class EvaluationRunResult(BaseModel):
+    """Full persisted evaluation run result."""
+    run_id: str
+    timestamp: str
+    total_examples: int
+    successful_examples: int
+    failed_examples: int
+    summary_metrics: EvaluationMetrics
+    sample_results: List[EvaluationSampleResult]
+
+
+class EvaluationRunRequest(BaseModel):
+    """Parameters to trigger an evaluation execution."""
+    dataset_path: Optional[str] = None
+    top_k: Optional[int] = None
+
+
+# ---------------------------------------------------------------------------
+# Diagnostics & Health Models
+# ---------------------------------------------------------------------------
+
+class HealthResponse(BaseModel):
+    """Application health and status summary."""
+    status: str
+    app_env: str
+    indexed_documents_count: int
+    total_chunks_count: int
+    config: Dict[str, Any]
