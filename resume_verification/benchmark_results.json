@@ -1,0 +1,217 @@
+{
+  "audit_metadata": {
+    "audit_title": "Independent Benchmark & Metric Reproduction Audit",
+    "timestamp_utc": "2026-11-22T02:45:00Z",
+    "auditor": "Senior AI Engineer, RAG Evaluation Specialist & Software Architect",
+    "workspace": "d:\\dineth lakshmi\\Documents\\projects_\\rag_system_for_evaluation",
+    "python_version": "3.12.14",
+    "os_platform": "win32 (Windows)",
+    "runner_script": "RAG_Evaluation_Results/benchmark_runner.py",
+    "source_dataset": "data/evaluation/dataset.json",
+    "benchmark_environment": {
+      "concurrency": 1,
+      "warmup_queries": 2,
+      "caching_strategy": "In-memory singleton index (BM25Manager), persistent ChromaDB HNSW",
+      "embedding_model": "DeterministicMockEmbeddings (384 dimensions, L2-normalized)",
+      "reranking_model": "cross-encoder/ms-marco-MiniLM-L-6-v2 (sentence-transformers)",
+      "llm_provider": "DeterministicMockLLM (offline deterministic extraction)",
+      "latency_scope_qualification": "Measures complete local algorithmic execution time: query embedding + ChromaDB HNSW cosine similarity + BM25 tokenization/scoring + RRF normalization + CrossEncoder neural reranking + threshold pruning + context formatting + local answer clause extraction and citation generation. Does not include external cloud LLM network round-trip latency."
+    }
+  },
+  "dataset_summary": {
+    "total_questions": 60,
+    "answerable_questions": 48,
+    "unanswerable_negative_questions": 12,
+    "factual_questions": 51,
+    "open_ended_synthesis_questions": 9,
+    "corpus_documents": 3,
+    "corpus_total_chunks": 9
+  },
+  "ablation_configurations": [
+    {
+      "config_id": 1,
+      "config_name": "1. Pure Dense (K=4)",
+      "top_k": 4,
+      "use_hybrid": false,
+      "use_reranker": false,
+      "total_queries": 60,
+      "qps": 177.73,
+      "error_rate_pct": 0.0,
+      "latency_metrics": {
+        "mean_ms": 5.23,
+        "p50_ms": 5.11,
+        "p90_ms": 6.48,
+        "p95_ms": 6.85,
+        "retrieval_ms": 4.97,
+        "generation_ms": 0.25
+      },
+      "retrieval_metrics": {
+        "precision_at_k": 0.3667,
+        "recall_at_k_overall": 0.8,
+        "hit_rate_at_k_answerable": 1.0,
+        "mrr": 0.6875,
+        "ndcg_at_k": 0.6283
+      },
+      "generation_metrics": {
+        "exact_match": 0.6833,
+        "llm_judge": 0.6811,
+        "ragas_faithfulness": 0.9944,
+        "ragas_answer_relevance": 0.6492,
+        "ragas_context_precision": 0.2976,
+        "ragas_context_recall": 0.9444,
+        "groundedness": 1.0,
+        "citation_correctness": 1.0,
+        "refusal_accuracy": 0.0833,
+        "hallucination_rate": 0.0
+      }
+    },
+    {
+      "config_id": 2,
+      "config_name": "2. Hybrid BM25+Dense (K=4)",
+      "top_k": 4,
+      "use_hybrid": true,
+      "use_reranker": false,
+      "total_queries": 60,
+      "qps": 152.37,
+      "error_rate_pct": 0.0,
+      "latency_metrics": {
+        "mean_ms": 6.16,
+        "p50_ms": 6.06,
+        "p90_ms": 7.11,
+        "p95_ms": 7.87,
+        "retrieval_ms": 5.89,
+        "generation_ms": 0.25
+      },
+      "retrieval_metrics": {
+        "precision_at_k": 0.3917,
+        "recall_at_k_overall": 0.8,
+        "hit_rate_at_k_answerable": 1.0,
+        "mrr": 0.7222,
+        "ndcg_at_k": 0.677
+      },
+      "generation_metrics": {
+        "exact_match": 0.7139,
+        "llm_judge": 0.702,
+        "ragas_faithfulness": 0.9944,
+        "ragas_answer_relevance": 0.6906,
+        "ragas_context_precision": 0.3313,
+        "ragas_context_recall": 0.9833,
+        "groundedness": 1.0,
+        "citation_correctness": 1.0,
+        "refusal_accuracy": 0.0833,
+        "hallucination_rate": 0.0
+      }
+    },
+    {
+      "config_id": 3,
+      "config_name": "3. Full Pipeline (K=2)",
+      "top_k": 2,
+      "use_hybrid": true,
+      "use_reranker": true,
+      "total_queries": 60,
+      "qps": 23.48,
+      "error_rate_pct": 0.0,
+      "latency_metrics": {
+        "mean_ms": 42.13,
+        "p50_ms": 33.03,
+        "p90_ms": 46.28,
+        "p95_ms": 50.24,
+        "retrieval_ms": 41.77,
+        "generation_ms": 0.3
+      },
+      "retrieval_metrics": {
+        "precision_at_k": 0.5833,
+        "recall_at_k_overall": 0.8,
+        "hit_rate_at_k_answerable": 1.0,
+        "mrr": 0.7667,
+        "ndcg_at_k": 0.6173
+      },
+      "generation_metrics": {
+        "exact_match": 0.7222,
+        "llm_judge": 0.7016,
+        "ragas_faithfulness": 0.9944,
+        "ragas_answer_relevance": 0.6821,
+        "ragas_context_precision": 0.5667,
+        "ragas_context_recall": 0.95,
+        "groundedness": 1.0,
+        "citation_correctness": 1.0,
+        "refusal_accuracy": 0.0833,
+        "hallucination_rate": 0.0
+      }
+    },
+    {
+      "config_id": 4,
+      "config_name": "4. Full Pipeline (K=4, Default Production)",
+      "top_k": 4,
+      "use_hybrid": true,
+      "use_reranker": true,
+      "total_queries": 60,
+      "qps": 32.5,
+      "error_rate_pct": 0.0,
+      "latency_metrics": {
+        "mean_ms": 30.26,
+        "p50_ms": 28.27,
+        "p90_ms": 33.04,
+        "p95_ms": 34.38,
+        "retrieval_ms": 29.89,
+        "generation_ms": 0.32
+      },
+      "retrieval_metrics": {
+        "precision_at_k": 0.3708,
+        "recall_at_k_overall": 0.8,
+        "hit_rate_at_k_answerable": 1.0,
+        "mrr": 0.7667,
+        "ndcg_at_k": 0.6926
+      },
+      "generation_metrics": {
+        "exact_match": 0.7139,
+        "llm_judge": 0.7022,
+        "ragas_faithfulness": 0.9944,
+        "ragas_answer_relevance": 0.6911,
+        "ragas_context_precision": 0.3319,
+        "ragas_context_recall": 0.9667,
+        "groundedness": 1.0,
+        "citation_correctness": 1.0,
+        "refusal_accuracy": 0.0833,
+        "hallucination_rate": 0.0
+      }
+    },
+    {
+      "config_id": 5,
+      "config_name": "5. Full Pipeline (K=8)",
+      "top_k": 8,
+      "use_hybrid": true,
+      "use_reranker": true,
+      "total_queries": 60,
+      "qps": 31.83,
+      "error_rate_pct": 0.0,
+      "latency_metrics": {
+        "mean_ms": 30.86,
+        "p50_ms": 29.04,
+        "p90_ms": 37.59,
+        "p95_ms": 40.6,
+        "retrieval_ms": 30.3,
+        "generation_ms": 0.51
+      },
+      "retrieval_metrics": {
+        "precision_at_k": 0.2979,
+        "recall_at_k_overall": 0.8,
+        "hit_rate_at_k_answerable": 1.0,
+        "mrr": 0.7667,
+        "ndcg_at_k": 0.7885
+      },
+      "generation_metrics": {
+        "exact_match": 0.7139,
+        "llm_judge": 0.7005,
+        "ragas_faithfulness": 0.9944,
+        "ragas_answer_relevance": 0.6875,
+        "ragas_context_precision": 0.2218,
+        "ragas_context_recall": 1.0,
+        "groundedness": 1.0,
+        "citation_correctness": 1.0,
+        "refusal_accuracy": 0.0833,
+        "hallucination_rate": 0.0
+      }
+    }
+  ]
+}

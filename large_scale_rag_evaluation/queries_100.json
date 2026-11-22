@@ -1,0 +1,1756 @@
+[
+  {
+    "query_id": "q_eval_001",
+    "question": "What was the catalyst that created greater interest in renewable resources?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0320",
+    "article_title": "1973_oil_crisis",
+    "ground_truth_answers": [
+      "energy crisis",
+      "The energy crisis",
+      "energy crisis",
+      "energy crisis",
+      "The energy crisis"
+    ],
+    "answer_starts": [
+      4,
+      0,
+      4,
+      4,
+      0
+    ],
+    "raw_squad_id": "572650325951b619008f6fa9"
+  },
+  {
+    "query_id": "q_eval_002",
+    "question": "During what time did civilization in the Amazon was flourishing when Orellana made his observations?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0376",
+    "article_title": "Amazon_rainforest",
+    "ground_truth_answers": [
+      "1540s",
+      "1540s",
+      "1540s"
+    ],
+    "answer_starts": [
+      317,
+      317,
+      317
+    ],
+    "raw_squad_id": "5725cbb289a1e219009abed3"
+  },
+  {
+    "query_id": "q_eval_003",
+    "question": "What did historians do in the absence of census figures?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0492",
+    "article_title": "Black_Death",
+    "ground_truth_answers": [
+      "propose a range of preincident population figures from as high as 7 million to as low as 4 million",
+      "propose a range of preincident population figures from as high as 7 million to as low as 4 million",
+      "propose a range of preincident population figures"
+    ],
+    "answer_starts": [
+      57,
+      57,
+      57
+    ],
+    "raw_squad_id": "5726559edd62a815002e81c8"
+  },
+  {
+    "query_id": "q_eval_004",
+    "question": "What is an example of illegal disobedience?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0559",
+    "article_title": "Civil_disobedience",
+    "ground_truth_answers": [
+      "trespassing at a nuclear-missile installation",
+      "symbolic illegal protests",
+      "trespassing at a nuclear-missile installation",
+      "the proprietors of illegal medical cannabis dispensaries",
+      "trespassing at a nuclear-missile installation"
+    ],
+    "answer_starts": [
+      269,
+      631,
+      269,
+      749,
+      269
+    ],
+    "raw_squad_id": "5728e5224b864d1900165033"
+  },
+  {
+    "query_id": "q_eval_005",
+    "question": "If input size is is equal to n, what can respectively be assumed is the function of n?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0050",
+    "article_title": "Computational_complexity_theory",
+    "ground_truth_answers": [
+      "the time taken",
+      "the time taken",
+      "the time taken"
+    ],
+    "answer_starts": [
+      24,
+      24,
+      24
+    ],
+    "raw_squad_id": "56e1a564cd28a01900c67a49"
+  },
+  {
+    "query_id": "q_eval_006",
+    "question": "Having existing utility lines marked lessens the likelihood of what?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0591",
+    "article_title": "Construction",
+    "ground_truth_answers": [
+      "damage",
+      "the likelihood of damage",
+      "the likelihood of damage to the existing electrical, water, sewage, phone, and cable facilities"
+    ],
+    "answer_starts": [
+      237,
+      219,
+      219
+    ],
+    "raw_squad_id": "572754fff1498d1400e8f661"
+  },
+  {
+    "query_id": "q_eval_007",
+    "question": "Which genus of ctenophores does not have cydipped-like larvae?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0421",
+    "article_title": "Ctenophora",
+    "ground_truth_answers": [
+      "beroids",
+      "beroids",
+      "beroids"
+    ],
+    "answer_starts": [
+      40,
+      40,
+      40
+    ],
+    "raw_squad_id": "572691bedd62a815002e89dc"
+  },
+  {
+    "query_id": "q_eval_008",
+    "question": "What do a number of researchers think a shortage of is caused in part by income inequality?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0709",
+    "article_title": "Economic_inequality",
+    "ground_truth_answers": [
+      "a shortage of affordable housing",
+      "affordable housing",
+      "affordable housing"
+    ],
+    "answer_starts": [
+      83,
+      97,
+      97
+    ],
+    "raw_squad_id": "572a1c943f37b319004786e1"
+  },
+  {
+    "query_id": "q_eval_009",
+    "question": "In which case did the Court of Justice hold that a German court couldn't deny a Dutch building company the right to enforce a contract based in Germany?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0369",
+    "article_title": "European_Union_law",
+    "ground_truth_answers": [
+      "Überseering BV v Nordic Construction GmbH",
+      "Überseering BV v Nordic Construction GmbH",
+      "Überseering BV v Nordic Construction GmbH"
+    ],
+    "answer_starts": [
+      1583,
+      1583,
+      1583
+    ],
+    "raw_squad_id": "5726c5a9f1498d1400e8eac8"
+  },
+  {
+    "query_id": "q_eval_010",
+    "question": "When did the KMJ-TV first broadcast?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0446",
+    "article_title": "Fresno,_California",
+    "ground_truth_answers": [
+      "June 1, 1953",
+      "June 1, 1953",
+      "June 1, 1953"
+    ],
+    "answer_starts": [
+      345,
+      345,
+      345
+    ],
+    "raw_squad_id": "5725fb8138643c19005acf41"
+  },
+  {
+    "query_id": "q_eval_011",
+    "question": "What is another word for inclusions in sedimentary rocks?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0502",
+    "article_title": "Geology",
+    "ground_truth_answers": [
+      "clasts",
+      "clasts",
+      "clasts",
+      "clasts"
+    ],
+    "answer_starts": [
+      98,
+      98,
+      98,
+      98
+    ],
+    "raw_squad_id": "572667e2f1498d1400e8de92"
+  },
+  {
+    "query_id": "q_eval_012",
+    "question": "What is the size of the school's endowment?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0623",
+    "article_title": "Harvard_University",
+    "ground_truth_answers": [
+      "$37.6 billion",
+      "$37.6 billion",
+      "$37.6 billion"
+    ],
+    "answer_starts": [
+      548,
+      548,
+      548
+    ],
+    "raw_squad_id": "5727aec03acd2414000de992"
+  },
+  {
+    "query_id": "q_eval_013",
+    "question": "When were the Wars of Religion fought?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0173",
+    "article_title": "Huguenot",
+    "ground_truth_answers": [
+      "from 1562 to 1598",
+      "1562 to 1598",
+      "562 to 1598"
+    ],
+    "answer_starts": [
+      469,
+      474,
+      475
+    ],
+    "raw_squad_id": "57105da9a58dae1900cd69a0"
+  },
+  {
+    "query_id": "q_eval_014",
+    "question": "What is one part of the innate immune system that doesn't attack microbes directly?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0814",
+    "article_title": "Immune_system",
+    "ground_truth_answers": [
+      "Natural killer cells",
+      "Natural killer cells",
+      "Natural killer cells"
+    ],
+    "answer_starts": [
+      0,
+      0,
+      0
+    ],
+    "raw_squad_id": "5729f06f1d04691400779673"
+  },
+  {
+    "query_id": "q_eval_015",
+    "question": "Who is the vice-chair of the IPCC?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0850",
+    "article_title": "Intergovernmental_Panel_on_Climate_Change",
+    "ground_truth_answers": [
+      "Ismail El Gizouli",
+      "Ismail El Gizouli",
+      "Ismail El Gizouli"
+    ],
+    "answer_starts": [
+      181,
+      181,
+      181
+    ],
+    "raw_squad_id": "57293bc91d0469140077919d"
+  },
+  {
+    "query_id": "q_eval_016",
+    "question": "What goal does Islamism have when it comes to society and government?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0987",
+    "article_title": "Islamism",
+    "ground_truth_answers": [
+      "reordering",
+      "reordering of government and society in accordance with the Shari'a",
+      "reordering"
+    ],
+    "answer_starts": [
+      253,
+      253,
+      253
+    ],
+    "raw_squad_id": "572ff626947a6a140053ce90"
+  },
+  {
+    "query_id": "q_eval_017",
+    "question": "How much of Jacksonville is made up of water?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0665",
+    "article_title": "Jacksonville,_Florida",
+    "ground_truth_answers": [
+      "13.34%",
+      "13.34%",
+      "13.34%"
+    ],
+    "answer_starts": [
+      247,
+      247,
+      247
+    ],
+    "raw_squad_id": "572820512ca10214002d9e75"
+  },
+  {
+    "query_id": "q_eval_018",
+    "question": "When did Herve serve as a Byzantine general?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0008",
+    "article_title": "Normans",
+    "ground_truth_answers": [
+      "1050s",
+      "in the 1050s",
+      "in the 1050s"
+    ],
+    "answer_starts": [
+      85,
+      78,
+      78
+    ],
+    "raw_squad_id": "56de0ffd4396321400ee258d"
+  },
+  {
+    "query_id": "q_eval_019",
+    "question": "Besides fats, fatty acids, and amino acids,what other organic compounds contain oxygen?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0302",
+    "article_title": "Oxygen",
+    "ground_truth_answers": [
+      "proteins",
+      "proteins",
+      "proteins",
+      "proteins",
+      "proteins"
+    ],
+    "answer_starts": [
+      345,
+      345,
+      345,
+      345,
+      345
+    ],
+    "raw_squad_id": "571cde695efbb31900334e19"
+  },
+  {
+    "query_id": "q_eval_020",
+    "question": "What was developed for the Air Force",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0453",
+    "article_title": "Packet_switching",
+    "ground_truth_answers": [
+      "survivable communications networks",
+      "the concept of distributed adaptive message block switching",
+      "survivable communications networks"
+    ],
+    "answer_starts": [
+      146,
+      16,
+      146
+    ],
+    "raw_squad_id": "5726249538643c19005ad080"
+  },
+  {
+    "query_id": "q_eval_021",
+    "question": "How were the men who did tasks like those of today's pharmacists viewed in Japan in the Asuka and Nara periods?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0525",
+    "article_title": "Pharmacy",
+    "ground_truth_answers": [
+      "highly respected",
+      "highly respected",
+      "highly respected"
+    ],
+    "answer_starts": [
+      160,
+      160,
+      160
+    ],
+    "raw_squad_id": "5726dcbddd62a815002e9320"
+  },
+  {
+    "query_id": "q_eval_022",
+    "question": "Which theorem can be simplified to the Lasker–Noether theorem?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0900",
+    "article_title": "Prime_number",
+    "ground_truth_answers": [
+      "The fundamental theorem of arithmetic",
+      "theorem of arithmetic",
+      "fundamental theorem of arithmetic",
+      "The fundamental theorem of arithmetic"
+    ],
+    "answer_starts": [
+      413,
+      429,
+      417,
+      413
+    ],
+    "raw_squad_id": "57299ec43f37b31900478510"
+  },
+  {
+    "query_id": "q_eval_023",
+    "question": "What is a derogatory term for the Christian academies that arose in the wake of school desegregation?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0617",
+    "article_title": "Private_school",
+    "ground_truth_answers": [
+      "segregation academies",
+      "segregation academies"
+    ],
+    "answer_starts": [
+      584,
+      584
+    ],
+    "raw_squad_id": "572757bef1498d1400e8f691"
+  },
+  {
+    "query_id": "q_eval_024",
+    "question": "What time did a river system develop in the Upper Rhine Graben?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0929",
+    "article_title": "Rhine",
+    "ground_truth_answers": [
+      "Miocene",
+      "By the time of the Miocene",
+      "time of the Miocene"
+    ],
+    "answer_starts": [
+      306,
+      287,
+      294
+    ],
+    "raw_squad_id": "572ffb02b2c2fd14005686b9"
+  },
+  {
+    "query_id": "q_eval_025",
+    "question": "What is the parliamentary mace made of?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0959",
+    "article_title": "Scottish_Parliament",
+    "ground_truth_answers": [
+      "silver",
+      "silver",
+      "silver and inlaid with gold"
+    ],
+    "answer_starts": [
+      87,
+      87,
+      87
+    ],
+    "raw_squad_id": "572fbf21a23a5019007fc937"
+  },
+  {
+    "query_id": "q_eval_026",
+    "question": "How many television and radio channels could the new digital service carry?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0137",
+    "article_title": "Sky_(United_Kingdom)",
+    "ground_truth_answers": [
+      "hundreds",
+      "hundreds",
+      "hundreds"
+    ],
+    "answer_starts": [
+      403,
+      403,
+      403
+    ],
+    "raw_squad_id": "570967c4ed30961900e840bd"
+  },
+  {
+    "query_id": "q_eval_027",
+    "question": "What is the other NHL team aside from the Anaheim Ducks to reside in Southern California?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0122",
+    "article_title": "Southern_California",
+    "ground_truth_answers": [
+      "Los Angeles Kings",
+      "Los Angeles Kings",
+      "Los Angeles Kings"
+    ],
+    "answer_starts": [
+      245,
+      245,
+      245
+    ],
+    "raw_squad_id": "5706143575f01819005e7953"
+  },
+  {
+    "query_id": "q_eval_028",
+    "question": "In what field were double and triple expansion engines common?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0226",
+    "article_title": "Steam_engine",
+    "ground_truth_answers": [
+      "shipping",
+      "shipping",
+      "shipping"
+    ],
+    "answer_starts": [
+      335,
+      335,
+      335
+    ],
+    "raw_squad_id": "57113f83b654c5140001fc2b"
+  },
+  {
+    "query_id": "q_eval_029",
+    "question": "What is the name of the Chairman of the Board of Trustees?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0728",
+    "article_title": "University_of_Chicago",
+    "ground_truth_answers": [
+      "Andrew Alper",
+      "Andrew Alper",
+      "Andrew Alper"
+    ],
+    "answer_starts": [
+      616,
+      616,
+      616
+    ],
+    "raw_squad_id": "5728501aff5b5019007da169"
+  },
+  {
+    "query_id": "q_eval_030",
+    "question": "What was the name of the eastern half of the colony of 1788?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0168",
+    "article_title": "Victoria_(Australia)",
+    "ground_truth_answers": [
+      "New South Wales",
+      "New South Wales",
+      "New South Wales"
+    ],
+    "answer_starts": [
+      110,
+      110,
+      110
+    ],
+    "raw_squad_id": "570d4a6bfed7b91900d45e14"
+  },
+  {
+    "query_id": "q_eval_031",
+    "question": "What administrative division did Kublai leave unmodified?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0761",
+    "article_title": "Yuan_dynasty",
+    "ground_truth_answers": [
+      "local administrative structure of past Chinese dynasties",
+      "local administrative structure",
+      "local"
+    ],
+    "answer_starts": [
+      390,
+      390,
+      390
+    ],
+    "raw_squad_id": "572869b84b864d19001649b0"
+  },
+  {
+    "query_id": "q_eval_032",
+    "question": "Which country faced a complete embargo in the EEC?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0315",
+    "article_title": "1973_oil_crisis",
+    "ground_truth_answers": [
+      "Netherlands",
+      "Netherlands",
+      "the Netherlands",
+      "the Netherlands"
+    ],
+    "answer_starts": [
+      109,
+      109,
+      105,
+      105
+    ],
+    "raw_squad_id": "5726487b5951b619008f6edd"
+  },
+  {
+    "query_id": "q_eval_033",
+    "question": "What are the main threats facing the Amazon rainforest in the current century?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0385",
+    "article_title": "Amazon_rainforest",
+    "ground_truth_answers": [
+      "climate change in addition to deforestation",
+      "climate change in addition to deforestation",
+      "climate change in addition to deforestation"
+    ],
+    "answer_starts": [
+      573,
+      573,
+      573
+    ],
+    "raw_squad_id": "572a03a06aef0514001551ae"
+  },
+  {
+    "query_id": "q_eval_034",
+    "question": "What did the Mongol army throw in their catapults?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0475",
+    "article_title": "Black_Death",
+    "ground_truth_answers": [
+      "infected corpses",
+      "infected corpses",
+      "infected corpses"
+    ],
+    "answer_starts": [
+      244,
+      244,
+      244
+    ],
+    "raw_squad_id": "57264845f1498d1400e8db0c"
+  },
+  {
+    "query_id": "q_eval_035",
+    "question": "What reason is given that you should also protest public companies?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0554",
+    "article_title": "Civil_disobedience",
+    "ground_truth_answers": [
+      "a larger challenge to the legal system",
+      "challenge to the legal system that permits those decisions to be taken",
+      "it reflects \"a larger challenge to the legal system that permits those decisions to be taken",
+      "a larger challenge to the legal system"
+    ],
+    "answer_starts": [
+      295,
+      304,
+      282,
+      295
+    ],
+    "raw_squad_id": "5728dc2d3acd2414000e0081"
+  },
+  {
+    "query_id": "q_eval_036",
+    "question": "What measurement of time is used in polynomial time reduction?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0069",
+    "article_title": "Computational_complexity_theory",
+    "ground_truth_answers": [
+      "polynomial time",
+      "polynomial",
+      "polynomial time"
+    ],
+    "answer_starts": [
+      109,
+      109,
+      109
+    ],
+    "raw_squad_id": "56e1cbe2cd28a01900c67bae"
+  },
+  {
+    "query_id": "q_eval_037",
+    "question": "How many firms were existing in 2005?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0592",
+    "article_title": "Construction",
+    "ground_truth_answers": [
+      "667,000 firms",
+      "667,000 firms",
+      "667,000 firms"
+    ],
+    "answer_starts": [
+      288,
+      288,
+      288
+    ],
+    "raw_squad_id": "572755b7708984140094dc4f"
+  },
+  {
+    "query_id": "q_eval_038",
+    "question": "What is the main component of the aboral organ?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0403",
+    "article_title": "Ctenophora",
+    "ground_truth_answers": [
+      "a statocyst",
+      "statocyst",
+      "statocyst"
+    ],
+    "answer_starts": [
+      115,
+      117,
+      117
+    ],
+    "raw_squad_id": "572655e5f1498d1400e8dc61"
+  },
+  {
+    "query_id": "q_eval_039",
+    "question": "What do capitalist firms substitute equipment for in a Marxian analysis?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0675",
+    "article_title": "Economic_inequality",
+    "ground_truth_answers": [
+      "labor inputs",
+      "labor inputs (workers)",
+      "labor inputs"
+    ],
+    "answer_starts": [
+      84,
+      84,
+      84
+    ],
+    "raw_squad_id": "5729d609af94a219006aa661"
+  },
+  {
+    "query_id": "q_eval_040",
+    "question": "When did the Court of Justice rule that the Commission could only propose that there must be some criminal sanctions?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0367",
+    "article_title": "European_Union_law",
+    "ground_truth_answers": [
+      "October 2007",
+      "2007",
+      "2007"
+    ],
+    "answer_starts": [
+      1024,
+      1032,
+      1032
+    ],
+    "raw_squad_id": "5726c19add62a815002e8f8c"
+  },
+  {
+    "query_id": "q_eval_041",
+    "question": "How many homes did the Alta Vista Tract have five years after Billings & Meyering acquired it?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0435",
+    "article_title": "Fresno,_California",
+    "ground_truth_answers": [
+      "267",
+      "267",
+      "267"
+    ],
+    "answer_starts": [
+      1268,
+      1268,
+      1268
+    ],
+    "raw_squad_id": "5725ec8289a1e219009ac0b1"
+  },
+  {
+    "query_id": "q_eval_042",
+    "question": "What events are often associated with volcanism and igneous activity?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0508",
+    "article_title": "Geology",
+    "ground_truth_answers": [
+      "Deformational events",
+      "Deformational",
+      "Deformational"
+    ],
+    "answer_starts": [
+      547,
+      547,
+      547
+    ],
+    "raw_squad_id": "572673f5708984140094c69f"
+  },
+  {
+    "query_id": "q_eval_043",
+    "question": "What Fields Medal winning Mathematician is a faculty member at Harvard?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0650",
+    "article_title": "Harvard_University",
+    "ground_truth_answers": [
+      "Shing-Tung Yau",
+      "Shing-Tung Yau",
+      "Shing-Tung Yau"
+    ],
+    "answer_starts": [
+      641,
+      641,
+      641
+    ],
+    "raw_squad_id": "5727e21e4b864d1900163f34"
+  },
+  {
+    "query_id": "q_eval_044",
+    "question": "Why did Berlin Huguenots switch to German from French in their services?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0197",
+    "article_title": "Huguenot",
+    "ground_truth_answers": [
+      "in protest against the occupation of Prussia by Napoleon",
+      "in protest",
+      "in protest against the occupation of Prussia by Napoleon"
+    ],
+    "answer_starts": [
+      299,
+      299,
+      299
+    ],
+    "raw_squad_id": "571099b2b654c5140001f9b5"
+  },
+  {
+    "query_id": "q_eval_045",
+    "question": "Bacteria often secrete what kind of proteins to ingest a physical barrier?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0831",
+    "article_title": "Immune_system",
+    "ground_truth_answers": [
+      "enzymes",
+      "enzymes",
+      "enzymes"
+    ],
+    "answer_starts": [
+      291,
+      291,
+      291
+    ],
+    "raw_squad_id": "572a019f3f37b31900478643"
+  },
+  {
+    "query_id": "q_eval_046",
+    "question": "How does the IPCC prepare Special Reports?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0858",
+    "article_title": "Intergovernmental_Panel_on_Climate_Change",
+    "ground_truth_answers": [
+      "the same procedures as for IPCC Assessment Reports",
+      "follows the same procedures as for IPCC Assessment Reports",
+      "the same procedures as for IPCC Assessment Reports"
+    ],
+    "answer_starts": [
+      176,
+      168,
+      176
+    ],
+    "raw_squad_id": "57293f8a6aef051400154bde"
+  },
+  {
+    "query_id": "q_eval_047",
+    "question": "When was Iqbal elected president of the Muslim League?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0997",
+    "article_title": "Islamism",
+    "ground_truth_answers": [
+      "1930",
+      "1930",
+      "1930"
+    ],
+    "answer_starts": [
+      496,
+      496,
+      496
+    ],
+    "raw_squad_id": "572fffb1b2c2fd14005686fc"
+  },
+  {
+    "query_id": "q_eval_048",
+    "question": "What river runs alongside Jacksonville?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0652",
+    "article_title": "Jacksonville,_Florida",
+    "ground_truth_answers": [
+      "St. Johns",
+      "St. Johns River",
+      "St. Johns River"
+    ],
+    "answer_starts": [
+      99,
+      99,
+      99
+    ],
+    "raw_squad_id": "5727cb4b2ca10214002d9676"
+  },
+  {
+    "query_id": "q_eval_049",
+    "question": "What is the Norman architecture idiom?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0031",
+    "article_title": "Normans",
+    "ground_truth_answers": [
+      "Romanesque",
+      "Romanesque",
+      "Romanesque"
+    ],
+    "answer_starts": [
+      135,
+      135,
+      135
+    ],
+    "raw_squad_id": "56de4a89cffd8e1900b4b7bd"
+  },
+  {
+    "query_id": "q_eval_050",
+    "question": "How much is the sieve method of gas production used?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0293",
+    "article_title": "Oxygen",
+    "ground_truth_answers": [
+      "major method",
+      "increasingly",
+      "major method",
+      "increasingly"
+    ],
+    "answer_starts": [
+      10,
+      686,
+      10,
+      686
+    ],
+    "raw_squad_id": "571ccd9b5efbb31900334dfc"
+  },
+  {
+    "query_id": "q_eval_051",
+    "question": "How are packets normally forwarded",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0452",
+    "article_title": "Packet_switching",
+    "ground_truth_answers": [
+      "by intermediate network nodes asynchronously using first-in, first-out buffering, but may be forwarded according to some scheduling discipline for fair queuing",
+      "intermediate network nodes asynchronously using first-in, first-out buffering",
+      "asynchronously"
+    ],
+    "answer_starts": [
+      152,
+      155,
+      182
+    ],
+    "raw_squad_id": "5726356938643c19005ad300"
+  },
+  {
+    "query_id": "q_eval_052",
+    "question": "What do some community pharmacies do?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0534",
+    "article_title": "Pharmacy",
+    "ground_truth_answers": [
+      "employ consultant pharmacists and/or provide consulting services",
+      "employ consultant pharmacists",
+      "employ consultant pharmacists and/or provide consulting services"
+    ],
+    "answer_starts": [
+      767,
+      767,
+      767
+    ],
+    "raw_squad_id": "5726ea985951b619008f8265"
+  },
+  {
+    "query_id": "q_eval_053",
+    "question": "What is the density of all primes compatible with a modulo 9?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0888",
+    "article_title": "Prime_number",
+    "ground_truth_answers": [
+      "1/6",
+      "1/6",
+      "1/6",
+      "1/6"
+    ],
+    "answer_starts": [
+      713,
+      713,
+      713,
+      713
+    ],
+    "raw_squad_id": "572987e46aef051400154fa4"
+  },
+  {
+    "query_id": "q_eval_054",
+    "question": "Along with non-governmental and nonstate schools, what is another name for private schools?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0595",
+    "article_title": "Private_school",
+    "ground_truth_answers": [
+      "independent",
+      "independent schools",
+      "independent schools"
+    ],
+    "answer_starts": [
+      31,
+      31,
+      31
+    ],
+    "raw_squad_id": "572746addd62a815002e9a5e"
+  },
+  {
+    "query_id": "q_eval_055",
+    "question": "What is the Proto-Germanic adaptation of the name of the Rhine?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0905",
+    "article_title": "Rhine",
+    "ground_truth_answers": [
+      "Rīnaz",
+      "Rīnaz",
+      "*Rīnaz",
+      "Rīnaz",
+      "Rīnaz"
+    ],
+    "answer_starts": [
+      430,
+      430,
+      429,
+      430,
+      430
+    ],
+    "raw_squad_id": "572f55e8a23a5019007fc56d"
+  },
+  {
+    "query_id": "q_eval_056",
+    "question": "What is the Scottish Parliament currently in the fourth of?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0968",
+    "article_title": "Scottish_Parliament",
+    "ground_truth_answers": [
+      "Session",
+      "Session",
+      "Session"
+    ],
+    "answer_starts": [
+      337,
+      337,
+      337
+    ],
+    "raw_squad_id": "572fc80b04bcaa1900d76d14"
+  },
+  {
+    "query_id": "q_eval_057",
+    "question": "What was Sky Travel later rebranded as?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0128",
+    "article_title": "Sky_(United_Kingdom)",
+    "ground_truth_answers": [
+      "Pick TV",
+      "Pick TV",
+      "Pick TV"
+    ],
+    "answer_starts": [
+      553,
+      553,
+      553
+    ],
+    "raw_squad_id": "57094b4f9928a814004714fa"
+  },
+  {
+    "query_id": "q_eval_058",
+    "question": "Which year resulted in the suspension of one of the two soccer teams?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0123",
+    "article_title": "Southern_California",
+    "ground_truth_answers": [
+      "2014",
+      "2014",
+      "2014"
+    ],
+    "answer_starts": [
+      13,
+      215,
+      215
+    ],
+    "raw_squad_id": "5706149552bb891400689882"
+  },
+  {
+    "query_id": "q_eval_059",
+    "question": "Who patented a high-pressure compound engine in 1805?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0238",
+    "article_title": "Steam_engine",
+    "ground_truth_answers": [
+      "Arthur Woolf",
+      "Arthur Woolf",
+      "Arthur Woolf"
+    ],
+    "answer_starts": [
+      102,
+      102,
+      102
+    ],
+    "raw_squad_id": "5711541350c2381900b54a6f"
+  },
+  {
+    "query_id": "q_eval_060",
+    "question": "During what decade did the campus start to look more modern?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0726",
+    "article_title": "University_of_Chicago",
+    "ground_truth_answers": [
+      "the 1940s",
+      "After the 1940s"
+    ],
+    "answer_starts": [
+      6,
+      0
+    ],
+    "raw_squad_id": "57284d484b864d1900164900"
+  },
+  {
+    "query_id": "q_eval_061",
+    "question": "What percentage was the increase of agricultural products in 2003-04?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0171",
+    "article_title": "Victoria_(Australia)",
+    "ground_truth_answers": [
+      "17%",
+      "17%",
+      "17%"
+    ],
+    "answer_starts": [
+      82,
+      82,
+      82
+    ],
+    "raw_squad_id": "570d50a5fed7b91900d45e7e"
+  },
+  {
+    "query_id": "q_eval_062",
+    "question": "What is the Yuan dynasty's official name?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0753",
+    "article_title": "Yuan_dynasty",
+    "ground_truth_answers": [
+      "the Great Yuan",
+      "the Great Yuan",
+      "the Great Yuan"
+    ],
+    "answer_starts": [
+      62,
+      62,
+      62
+    ],
+    "raw_squad_id": "57285ed5ff5b5019007da1b7"
+  },
+  {
+    "query_id": "q_eval_063",
+    "question": "When did OPEC start to readjust oil prices?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0309",
+    "article_title": "1973_oil_crisis",
+    "ground_truth_answers": [
+      "After 1971",
+      "1973–1974",
+      "1971",
+      "After 1971",
+      "1971"
+    ],
+    "answer_starts": [
+      37,
+      485,
+      43,
+      37,
+      43
+    ],
+    "raw_squad_id": "5725b92e38643c19005acbd4"
+  },
+  {
+    "query_id": "q_eval_064",
+    "question": "What was believed to be the cause of devastation to the civilization?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0376",
+    "article_title": "Amazon_rainforest",
+    "ground_truth_answers": [
+      "diseases from Europe",
+      "the spread of diseases from Europe",
+      "spread of diseases from Europe"
+    ],
+    "answer_starts": [
+      399,
+      385,
+      389
+    ],
+    "raw_squad_id": "5725cbb289a1e219009abed4"
+  },
+  {
+    "query_id": "q_eval_065",
+    "question": "What does Graham Twigg propose about the spread of disease?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0489",
+    "article_title": "Black_Death",
+    "ground_truth_answers": [
+      "a form of anthrax",
+      "was a form of anthrax",
+      "the cause was a form of anthrax"
+    ],
+    "answer_starts": [
+      101,
+      97,
+      87
+    ],
+    "raw_squad_id": "5726534d708984140094c26d"
+  },
+  {
+    "query_id": "q_eval_066",
+    "question": "What does civil disobedience relate to?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0552",
+    "article_title": "Civil_disobedience",
+    "ground_truth_answers": [
+      "the state and its laws",
+      "a citizen's relation to the state and its laws",
+      "a citizen's relation to the state and its laws",
+      "a citizen's relation to the state and its laws",
+      "a citizen's relation to the state and its laws"
+    ],
+    "answer_starts": [
+      79,
+      55,
+      55,
+      55,
+      55
+    ],
+    "raw_squad_id": "5728d9403acd2414000e001b"
+  },
+  {
+    "query_id": "q_eval_067",
+    "question": "What complex measurements were defined by \"On the Computational Complexity of Algorithms\"?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0083",
+    "article_title": "Computational_complexity_theory",
+    "ground_truth_answers": [
+      "time and space",
+      "definitions of time and space complexity",
+      "time and space complexity"
+    ],
+    "answer_starts": [
+      265,
+      250,
+      265
+    ],
+    "raw_squad_id": "56e202e9e3433e1400423243"
+  },
+  {
+    "query_id": "q_eval_068",
+    "question": "Cost overruns with government projects have occurred when the contractor did what?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0585",
+    "article_title": "Construction",
+    "ground_truth_answers": [
+      "identified change orders or project changes that increased costs",
+      "identified change orders or project changes that increased costs",
+      "contractor identified change orders or project changes that increased costs"
+    ],
+    "answer_starts": [
+      676,
+      676,
+      665
+    ],
+    "raw_squad_id": "5727502f708984140094dc0b"
+  },
+  {
+    "query_id": "q_eval_069",
+    "question": "What are cilia used for?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0398",
+    "article_title": "Ctenophora",
+    "ground_truth_answers": [
+      "method of locomotion",
+      "their main method of locomotion",
+      "locomotion"
+    ],
+    "answer_starts": [
+      163,
+      152,
+      173
+    ],
+    "raw_squad_id": "572648e8dd62a815002e8077"
+  },
+  {
+    "query_id": "q_eval_070",
+    "question": "What country has low income inequality and high presence of unions?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0684",
+    "article_title": "Economic_inequality",
+    "ground_truth_answers": [
+      "Scandinavia",
+      "Scandinavia",
+      "Scandinavia"
+    ],
+    "answer_starts": [
+      421,
+      421,
+      421
+    ],
+    "raw_squad_id": "5727f7523acd2414000df10d"
+  },
+  {
+    "query_id": "q_eval_071",
+    "question": "Where is the principle of proportionality recognized in the EC treaty?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0349",
+    "article_title": "European_Union_law",
+    "ground_truth_answers": [
+      "in Article 5",
+      "the lawfulness of an action depends on whether it was appropriate and necessary to achieve the objectives legitimately pursued",
+      "Article 5"
+    ],
+    "answer_starts": [
+      539,
+      186,
+      542
+    ],
+    "raw_squad_id": "5726a09f708984140094cc3a"
+  },
+  {
+    "query_id": "q_eval_072",
+    "question": "How far is Fresno from Los Angeles?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0422",
+    "article_title": "Fresno,_California",
+    "ground_truth_answers": [
+      "220 miles (350 km)",
+      "220 miles (350 km)",
+      "220 miles (350 km)"
+    ],
+    "answer_starts": [
+      432,
+      432,
+      432
+    ],
+    "raw_squad_id": "5725ce4d38643c19005acd4e"
+  },
+  {
+    "query_id": "q_eval_073",
+    "question": "What prompted Shen Kuo to believe the land was formed by erosion of the mountains?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0517",
+    "article_title": "Geology",
+    "ground_truth_answers": [
+      "his observation of fossil animal shells",
+      "fossil animal shells",
+      "based on his observation of fossil animal shells in a geological stratum in a mountain hundreds of miles from the ocean"
+    ],
+    "answer_starts": [
+      871,
+      890,
+      862
+    ],
+    "raw_squad_id": "572683f95951b619008f7529"
+  },
+  {
+    "query_id": "q_eval_074",
+    "question": "In what body of water is the Harvard - Yale Regatta held?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0647",
+    "article_title": "Harvard_University",
+    "ground_truth_answers": [
+      "Thames River",
+      "Thames River",
+      "Thames River"
+    ],
+    "answer_starts": [
+      166,
+      166,
+      166
+    ],
+    "raw_squad_id": "5727dd2e4b864d1900163ebb"
+  },
+  {
+    "query_id": "q_eval_075",
+    "question": "How many Huguenots fled France by the 1700s?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0181",
+    "article_title": "Huguenot",
+    "ground_truth_answers": [
+      "500,000",
+      "500,000",
+      "roughly 500,000"
+    ],
+    "answer_starts": [
+      508,
+      508,
+      500
+    ],
+    "raw_squad_id": "57107d73b654c5140001f920"
+  },
+  {
+    "query_id": "q_eval_076",
+    "question": "The immune system protects organisms against what?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0800",
+    "article_title": "Immune_system",
+    "ground_truth_answers": [
+      "disease",
+      "disease",
+      "disease",
+      "disease"
+    ],
+    "answer_starts": [
+      115,
+      115,
+      115,
+      115
+    ],
+    "raw_squad_id": "5728eff82ca10214002daadc"
+  },
+  {
+    "query_id": "q_eval_077",
+    "question": "What reconstructions supported the 1999 paper's information?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0862",
+    "article_title": "Intergovernmental_Panel_on_Climate_Change",
+    "ground_truth_answers": [
+      "Jones et al. 1998, Pollack, Huang & Shen 1998, Crowley & Lowery 2000 and Briffa 2000",
+      "Jones et al. and Briffa reconstructions",
+      "temperatures increased on the basis of documentary evidence of Medieval vineyards in England"
+    ],
+    "answer_starts": [
+      1049,
+      1173,
+      755
+    ],
+    "raw_squad_id": "57294209af94a219006aa204"
+  },
+  {
+    "query_id": "q_eval_078",
+    "question": "When Iqbal promoted ideas of greater Islamic political unity, what did he encourage ending?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0997",
+    "article_title": "Islamism",
+    "ground_truth_answers": [
+      "nationalist differences",
+      "nationalist differences",
+      "nationalist differences"
+    ],
+    "answer_starts": [
+      406,
+      406,
+      406
+    ],
+    "raw_squad_id": "572fffb1b2c2fd14005686fb"
+  },
+  {
+    "query_id": "q_eval_079",
+    "question": "Who gained control of Florida after the conclusion of the Revolutionary War?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0656",
+    "article_title": "Jacksonville,_Florida",
+    "ground_truth_answers": [
+      "Spain",
+      "Spain",
+      "Spain"
+    ],
+    "answer_starts": [
+      773,
+      646,
+      646
+    ],
+    "raw_squad_id": "572810ec2ca10214002d9d09"
+  },
+  {
+    "query_id": "q_eval_080",
+    "question": "What part of France were the Normans located?",
+    "is_unanswerable": false,
+    "ground_truth_passage_id": "squad_p_0005",
+    "article_title": "Normans",
+    "ground_truth_answers": [
+      "north",
+      "the north",
+      "north"
+    ],
+    "answer_starts": [
+      327,
+      323,
+      327
+    ],
+    "raw_squad_id": "56dde27d9a695914005b9652"
+  },
+  {
+    "query_id": "q_eval_081",
+    "question": "What percentage did OPEC raise the price of oil?",
+    "is_unanswerable": true,
+    "ground_truth_passage_id": null,
+    "target_passage_id": "squad_p_0311",
+    "article_title": "1973_oil_crisis",
+    "ground_truth_answers": [],
+    "plausible_answers": [
+      "70%"
+    ],
+    "raw_squad_id": "5a75082a97ca42001a521df4",
+    "unanswerable_verification": "Verified: Question premise not supported in indexed 1,000-chunk corpus."
+  },
+  {
+    "query_id": "q_eval_082",
+    "question": "What percentage of American gas stations were out of fuel in 1973?",
+    "is_unanswerable": true,
+    "ground_truth_passage_id": null,
+    "target_passage_id": "squad_p_0318",
+    "article_title": "1973_oil_crisis",
+    "ground_truth_answers": [],
+    "plausible_answers": [
+      "20%"
+    ],
+    "raw_squad_id": "5a38bd58a4b263001a8c18ed",
+    "unanswerable_verification": "Verified: Question premise not supported in indexed 1,000-chunk corpus."
+  },
+  {
+    "query_id": "q_eval_083",
+    "question": "What was the price of a barrel of oil in 1970?",
+    "is_unanswerable": true,
+    "ground_truth_passage_id": null,
+    "target_passage_id": "squad_p_0327",
+    "article_title": "1973_oil_crisis",
+    "ground_truth_answers": [],
+    "plausible_answers": [
+      "$12"
+    ],
+    "raw_squad_id": "5a38d4b9a4b263001a8c1949",
+    "unanswerable_verification": "Verified: Question premise not supported in indexed 1,000-chunk corpus."
+  },
+  {
+    "query_id": "q_eval_084",
+    "question": "The Amazon forest stores what percentage of the world's carbon dioxide",
+    "is_unanswerable": true,
+    "ground_truth_passage_id": null,
+    "target_passage_id": "squad_p_0384",
+    "article_title": "Amazon_rainforest",
+    "ground_truth_answers": [],
+    "plausible_answers": [
+      "10%"
+    ],
+    "raw_squad_id": "5a0c9275f5590b0018dab46c",
+    "unanswerable_verification": "Verified: Question premise not supported in indexed 1,000-chunk corpus."
+  },
+  {
+    "query_id": "q_eval_085",
+    "question": "The Amazon rivers and streams contain how many reptiles?",
+    "is_unanswerable": true,
+    "ground_truth_passage_id": null,
+    "target_passage_id": "squad_p_0378",
+    "article_title": "Amazon_rainforest",
+    "ground_truth_answers": [],
+    "plausible_answers": [
+      "378"
+    ],
+    "raw_squad_id": "5a0c7d74f5590b0018dab435",
+    "unanswerable_verification": "Verified: Question premise not supported in indexed 1,000-chunk corpus."
+  },
+  {
+    "query_id": "q_eval_086",
+    "question": "What percentage of monks and priests died from the Black Death?",
+    "is_unanswerable": true,
+    "ground_truth_passage_id": null,
+    "target_passage_id": "squad_p_0490",
+    "article_title": "Black_Death",
+    "ground_truth_answers": [],
+    "plausible_answers": [
+      "40%"
+    ],
+    "raw_squad_id": "5a2ed0a0a83784001a7d24d2",
+    "unanswerable_verification": "Verified: Question premise not supported in indexed 1,000-chunk corpus."
+  },
+  {
+    "query_id": "q_eval_087",
+    "question": "What percentage of the population of Paris died of the plague in 1466?",
+    "is_unanswerable": true,
+    "ground_truth_passage_id": null,
+    "target_passage_id": "squad_p_0493",
+    "article_title": "Black_Death",
+    "ground_truth_answers": [],
+    "plausible_answers": [
+      "10%"
+    ],
+    "raw_squad_id": "5a2ed354a83784001a7d24ed",
+    "unanswerable_verification": "Verified: Question premise not supported in indexed 1,000-chunk corpus."
+  },
+  {
+    "query_id": "q_eval_088",
+    "question": "What percentage of the population of Spain died of the plague in the 17th century?",
+    "is_unanswerable": true,
+    "ground_truth_passage_id": null,
+    "target_passage_id": "squad_p_0494",
+    "article_title": "Black_Death",
+    "ground_truth_answers": [],
+    "plausible_answers": [
+      "14%"
+    ],
+    "raw_squad_id": "5a2ed42fa83784001a7d24f9",
+    "unanswerable_verification": "Verified: Question premise not supported in indexed 1,000-chunk corpus."
+  },
+  {
+    "query_id": "q_eval_089",
+    "question": "What percentage of the population of London died during the 1589 breakout of the Black Death?",
+    "is_unanswerable": true,
+    "ground_truth_passage_id": null,
+    "target_passage_id": "squad_p_0492",
+    "article_title": "Black_Death",
+    "ground_truth_answers": [],
+    "plausible_answers": [
+      "20%"
+    ],
+    "raw_squad_id": "5a2ed246a83784001a7d24e3",
+    "unanswerable_verification": "Verified: Question premise not supported in indexed 1,000-chunk corpus."
+  },
+  {
+    "query_id": "q_eval_090",
+    "question": "What percentage of the population died in the 1625 outbreak of the Black Death?",
+    "is_unanswerable": true,
+    "ground_truth_passage_id": null,
+    "target_passage_id": "squad_p_0492",
+    "article_title": "Black_Death",
+    "ground_truth_answers": [],
+    "plausible_answers": [
+      "20%"
+    ],
+    "raw_squad_id": "5a2ed246a83784001a7d24e7",
+    "unanswerable_verification": "Verified: Question premise not supported in indexed 1,000-chunk corpus."
+  },
+  {
+    "query_id": "q_eval_091",
+    "question": "How many citizens conflict in a constitutional impasse?",
+    "is_unanswerable": true,
+    "ground_truth_passage_id": null,
+    "target_passage_id": "squad_p_0552",
+    "article_title": "Civil_disobedience",
+    "ground_truth_answers": [],
+    "plausible_answers": [
+      "two"
+    ],
+    "raw_squad_id": "5a665002846392001a1e1ab5",
+    "unanswerable_verification": "Verified: Question premise not supported in indexed 1,000-chunk corpus."
+  },
+  {
+    "query_id": "q_eval_092",
+    "question": "How many missles were at the nuclear test site?",
+    "is_unanswerable": true,
+    "ground_truth_passage_id": null,
+    "target_passage_id": "squad_p_0565",
+    "article_title": "Civil_disobedience",
+    "ground_truth_answers": [],
+    "plausible_answers": [
+      "13"
+    ],
+    "raw_squad_id": "5a668b33f038b7001ab0bf92",
+    "unanswerable_verification": "Verified: Question premise not supported in indexed 1,000-chunk corpus."
+  },
+  {
+    "query_id": "q_eval_093",
+    "question": "What variable is not associated with all problems solved within logarithmic space?",
+    "is_unanswerable": true,
+    "ground_truth_passage_id": null,
+    "target_passage_id": "squad_p_0079",
+    "article_title": "Computational_complexity_theory",
+    "ground_truth_answers": [],
+    "plausible_answers": [
+      "L"
+    ],
+    "raw_squad_id": "5ad56d3e5b96ef001a10ae84",
+    "unanswerable_verification": "Verified: Question premise not supported in indexed 1,000-chunk corpus."
+  },
+  {
+    "query_id": "q_eval_094",
+    "question": "What is not strictly contained in PSPACE?",
+    "is_unanswerable": true,
+    "ground_truth_passage_id": null,
+    "target_passage_id": "squad_p_0067",
+    "article_title": "Computational_complexity_theory",
+    "ground_truth_answers": [],
+    "plausible_answers": [
+      "L"
+    ],
+    "raw_squad_id": "5ad562525b96ef001a10ad53",
+    "unanswerable_verification": "Verified: Question premise not supported in indexed 1,000-chunk corpus."
+  },
+  {
+    "query_id": "q_eval_095",
+    "question": "What is not strictly contained in EXPTIME?",
+    "is_unanswerable": true,
+    "ground_truth_passage_id": null,
+    "target_passage_id": "squad_p_0067",
+    "article_title": "Computational_complexity_theory",
+    "ground_truth_answers": [],
+    "plausible_answers": [
+      "P"
+    ],
+    "raw_squad_id": "5ad562525b96ef001a10ad52",
+    "unanswerable_verification": "Verified: Question premise not supported in indexed 1,000-chunk corpus."
+  },
+  {
+    "query_id": "q_eval_096",
+    "question": "What is the softest problem in C?",
+    "is_unanswerable": true,
+    "ground_truth_passage_id": null,
+    "target_passage_id": "squad_p_0071",
+    "article_title": "Computational_complexity_theory",
+    "ground_truth_answers": [],
+    "plausible_answers": [
+      "X"
+    ],
+    "raw_squad_id": "5ad566375b96ef001a10adcf",
+    "unanswerable_verification": "Verified: Question premise not supported in indexed 1,000-chunk corpus."
+  },
+  {
+    "query_id": "q_eval_097",
+    "question": "What is least important complexity class of counting problems?",
+    "is_unanswerable": true,
+    "ground_truth_passage_id": null,
+    "target_passage_id": "squad_p_0065",
+    "article_title": "Computational_complexity_theory",
+    "ground_truth_answers": [],
+    "plausible_answers": [
+      "#P"
+    ],
+    "raw_squad_id": "5ad560b85b96ef001a10ad21",
+    "unanswerable_verification": "Verified: Question premise not supported in indexed 1,000-chunk corpus."
+  },
+  {
+    "query_id": "q_eval_098",
+    "question": "What answer denotes that a solution has accepted an input string?",
+    "is_unanswerable": true,
+    "ground_truth_passage_id": null,
+    "target_passage_id": "squad_p_0045",
+    "article_title": "Computational_complexity_theory",
+    "ground_truth_answers": [],
+    "plausible_answers": [
+      "yes"
+    ],
+    "raw_squad_id": "5ad53b9d5b96ef001a10abcc",
+    "unanswerable_verification": "Verified: Question premise not supported in indexed 1,000-chunk corpus."
+  },
+  {
+    "query_id": "q_eval_099",
+    "question": "What complexity class is not commonly characterized by unknown algorithms to enhance solubility?",
+    "is_unanswerable": true,
+    "ground_truth_passage_id": null,
+    "target_passage_id": "squad_p_0072",
+    "article_title": "Computational_complexity_theory",
+    "ground_truth_answers": [],
+    "plausible_answers": [
+      "NP"
+    ],
+    "raw_squad_id": "5ad567055b96ef001a10adec",
+    "unanswerable_verification": "Verified: Question premise not supported in indexed 1,000-chunk corpus."
+  },
+  {
+    "query_id": "q_eval_100",
+    "question": "Who reports on the size of havy equipment and construction coompanies?",
+    "is_unanswerable": true,
+    "ground_truth_passage_id": null,
+    "target_passage_id": "squad_p_0576",
+    "article_title": "Construction",
+    "ground_truth_answers": [],
+    "plausible_answers": [
+      "ENR"
+    ],
+    "raw_squad_id": "5a23548782b03a001a4aa784",
+    "unanswerable_verification": "Verified: Question premise not supported in indexed 1,000-chunk corpus."
+  }
+]

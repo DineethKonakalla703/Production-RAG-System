@@ -218,3 +218,93 @@ class HealthResponse(BaseModel):
     indexed_documents_count: int
     total_chunks_count: int
     config: Dict[str, Any]
+
+
+# ---------------------------------------------------------------------------
+# Advanced Platform Extension Models
+# ---------------------------------------------------------------------------
+
+class RetrievalStrategyResult(BaseModel):
+    """Result from a single retrieval strategy execution."""
+    strategy_name: str
+    retrieval_ms: float
+    total_candidates: int
+    chunks: List[RetrievedChunk]
+
+
+class RetrievalComparisonRequest(BaseModel):
+    """Request payload for comparing 4 retrieval strategies."""
+    query: str = Field(..., min_length=2, max_length=2000, description="Query to benchmark across retrieval strategies")
+    top_k: Optional[int] = Field(default=4, ge=1, le=10, description="Number of top candidates to retrieve per strategy")
+
+
+class RetrievalComparisonResponse(BaseModel):
+    """Side-by-side results of 4 retrieval strategies on the same query."""
+    query: str
+    top_k: int
+    strategies: Dict[str, RetrievalStrategyResult]
+    summary: Dict[str, Any]
+
+
+class ChunkDetail(BaseModel):
+    """Detailed chunk data including boundary indices and content."""
+    chunk_id: str
+    document_id: str
+    filename: str
+    chunk_index: int
+    total_chunks: int
+    start_char: int
+    end_char: int
+    content: str
+
+
+class DocumentChunksResponse(BaseModel):
+    """Response containing all chunk boundaries and content for a document."""
+    document_id: str
+    filename: str
+    total_chunks: int
+    chunks: List[ChunkDetail]
+
+
+class AnalyticsSummaryResponse(BaseModel):
+    """Aggregated analytics across documents, telemetry logs, and historical benchmarks."""
+    total_documents: int
+    total_chunks: int
+    total_queries_logged: int
+    mean_latency_ms: float
+    p50_latency_ms: float
+    p90_latency_ms: float
+    p95_latency_ms: float
+    avg_chunk_utilization_rate: float
+    error_rate: float
+    throughput_qps: float
+    historical_benchmark: Dict[str, Any]
+    live_metrics: Dict[str, Any]
+    ablation_configurations: List[Dict[str, Any]]
+    query_volume_timeline: List[Dict[str, Any]]
+
+
+class ConfigurationUpdateRequest(BaseModel):
+    """Request to safely update editable runtime parameters."""
+    top_k: Optional[int] = Field(default=None, ge=1, le=20)
+    similarity_score_threshold: Optional[float] = Field(default=None, ge=0.0, le=1.0)
+    log_level: Optional[str] = None
+
+
+class ConfigurationResponse(BaseModel):
+    """Response detailing current platform configuration."""
+    current_config: Dict[str, Any]
+    editable_fields: List[str]
+    message: Optional[str] = None
+
+
+class EvaluationJobStatusResponse(BaseModel):
+    """Status of an asynchronous background evaluation run."""
+    job_id: str
+    status: str
+    progress_pct: float
+    created_at: str
+    completed_at: Optional[str] = None
+    result: Optional[EvaluationRunResult] = None
+    error: Optional[str] = None
+

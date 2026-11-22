@@ -1,0 +1,2 @@
+corpus_scale,indexed_chunks,embedding_model,embedding_dim,model_load_time_s,embedding_time_s,embedding_throughput_pps,chroma_indexing_time_s,bm25_build_time_s,total_indexing_time_s,chroma_disk_mb,ram_consumed_mb
+Small (1k),1000,all-MiniLM-L6-v2,384,0.386,32.998,30.3,1.072,0.08,34.15,12.56,406.43

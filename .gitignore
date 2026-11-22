@@ -62,3 +62,16 @@ Thumbs.db
 # Observability runtime caches
 phoenix/
 .phoenix/
+
+# Evaluation benchmark runtime databases, binary matrices, and caches
+large_scale_rag_evaluation/chroma_db/
+large_scale_rag_evaluation/.mplcache/
+large_scale_rag_evaluation/data/*.pkl
+large_scale_rag_evaluation/data/*.npy
+large_scale_rag_evaluation/data/squad_v2_dev.json
+*.sqlite3
+*.pkl
+*.npy
+*.bin
+scratch/
+

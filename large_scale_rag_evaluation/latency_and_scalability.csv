@@ -1,0 +1,6 @@
+configuration,cold_start_ms,mean_ms,p50_ms,p90_ms,p95_ms,p99_ms,retrieval_mean_ms,rerank_mean_ms
+A. BM25 Only,4.44,3.15,2.98,4.88,5.67,6.99,3.13,0.0
+B. Dense Retrieval Only,35.12,21.35,20.56,25.56,26.4,32.37,21.33,0.0
+C. Hybrid (Linear Fusion),23.27,23.28,22.22,27.43,32.42,44.95,23.23,0.0
+D. Hybrid + RRF (k=60),20.93,22.73,22.55,25.91,27.62,31.78,22.69,0.0
+E. Hybrid + RRF + Cross-Encoder,113.95,113.54,105.77,159.15,167.32,200.13,27.23,86.26

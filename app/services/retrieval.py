@@ -2,13 +2,17 @@
 
 import time
 import logging
-from typing import List, Tuple, Optional
+from typing import List, Tuple, Optional, Dict, Any
 from langchain_core.documents import Document
 
 from app.config import get_settings
-from app.models.schemas import RetrievedChunk
+from app.models.schemas import (
+    RetrievedChunk,
+    RetrievalStrategyResult,
+    RetrievalComparisonResponse,
+)
 from app.services.vector_store import get_vector_store_manager
-from app.services.hybrid_retrieval import hybrid_search
+from app.services.hybrid_retrieval import hybrid_search, get_bm25_manager
 from app.services.reranker import get_reranker
 from app.services.telemetry import trace_span
 
@@ -91,3 +95,161 @@ def retrieve_relevant_chunks(
             f"in {elapsed_ms:.2f}ms"
         )
         return final_chunks, round(elapsed_ms, 2)
+
+
+def compare_retrieval_strategies(
+    query: str,
+    top_k: int = 4,
+) -> RetrievalComparisonResponse:
+    """Execute all 4 retrieval strategies side-by-side for a single query.
+
+    Strategies evaluated:
+    1. BM25 Lexical Retrieval (Okapi BM25 on tokenized corpus)
+    2. Dense Vector Retrieval (Cosine similarity in ChromaDB)
+    3. Hybrid Retrieval (BM25 + Dense RRF fusion, k=60)
+    4. Full Pipeline (Hybrid RRF + Cross-Encoder neural reranker)
+    """
+    settings = get_settings()
+    k = top_k if top_k is not None else settings.TOP_K
+
+    # 1. BM25 Lexical Search alone
+    t0 = time.perf_counter()
+    bm25_mgr = get_bm25_manager()
+    bm25_raw = bm25_mgr.search(query=query, top_k=k)
+    bm25_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+
+    bm25_chunks: List[RetrievedChunk] = []
+    for doc, score in bm25_raw:
+        bm25_chunks.append(
+            RetrievedChunk(
+                chunk_id=doc.metadata.get("chunk_id", "unknown"),
+                document_id=doc.metadata.get("document_id", "unknown"),
+                filename=doc.metadata.get("filename", "unknown"),
+                chunk_index=int(doc.metadata.get("chunk_index", 0)),
+                content=doc.page_content,
+                score=round(float(score), 4),
+            )
+        )
+
+    # 2. Dense Vector Search alone
+    t0 = time.perf_counter()
+    store = get_vector_store_manager()
+    dense_raw = store.similarity_search_with_score(query=query, top_k=k)
+    dense_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+
+    dense_chunks: List[RetrievedChunk] = []
+    for doc, score in dense_raw:
+        dense_chunks.append(
+            RetrievedChunk(
+                chunk_id=doc.metadata.get("chunk_id", "unknown"),
+                document_id=doc.metadata.get("document_id", "unknown"),
+                filename=doc.metadata.get("filename", "unknown"),
+                chunk_index=int(doc.metadata.get("chunk_index", 0)),
+                content=doc.page_content,
+                score=round(float(score), 4),
+            )
+        )
+
+    # 3. Hybrid RRF Search alone (no cross-encoder)
+    t0 = time.perf_counter()
+    hybrid_raw = hybrid_search(query=query, top_k=k)
+    hybrid_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+
+    hybrid_chunks: List[RetrievedChunk] = []
+    for item in hybrid_raw:
+        doc = item["document"]
+        hybrid_chunks.append(
+            RetrievedChunk(
+                chunk_id=doc.metadata.get("chunk_id", "unknown"),
+                document_id=doc.metadata.get("document_id", "unknown"),
+                filename=doc.metadata.get("filename", "unknown"),
+                chunk_index=int(doc.metadata.get("chunk_index", 0)),
+                content=doc.page_content,
+                score=round(float(item["normalized_rrf_score"]), 4),
+            )
+        )
+
+    # 4. Full Pipeline (Hybrid + Cross-Encoder Reranking)
+    t0 = time.perf_counter()
+    reranked_chunks, _ = retrieve_relevant_chunks(
+        question=query,
+        top_k=k,
+        score_threshold=0.0,  # return all top_k for comparison
+        use_hybrid=True,
+        use_reranker=True,
+    )
+    reranked_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+
+    # Rank Shift Analysis (comparing Hybrid rank vs Reranked rank)
+    hybrid_rank_map = {c.chunk_id: idx + 1 for idx, c in enumerate(hybrid_chunks)}
+    rank_shifts = []
+    for new_rank, c in enumerate(reranked_chunks, 1):
+        prev_rank = hybrid_rank_map.get(c.chunk_id)
+        rank_shifts.append({
+            "chunk_id": c.chunk_id,
+            "filename": c.filename,
+            "chunk_index": c.chunk_index,
+            "hybrid_rank": prev_rank,
+            "reranked_rank": new_rank,
+            "shift": (prev_rank - new_rank) if prev_rank else "new_entry",
+        })
+
+    # Summary statistics
+    bm25_ids = {c.chunk_id for c in bm25_chunks}
+    dense_ids = {c.chunk_id for c in dense_chunks}
+    lexical_dense_overlap = len(bm25_ids.intersection(dense_ids))
+
+    summary = {
+        "query": query,
+        "top_k": k,
+        "lexical_dense_overlap_count": lexical_dense_overlap,
+        "lexical_dense_overlap_pct": round(lexical_dense_overlap / max(k, 1) * 100.0, 1),
+        "rank_shifts": rank_shifts,
+        "latency_comparison_ms": {
+            "bm25": bm25_ms,
+            "dense": dense_ms,
+            "hybrid": hybrid_ms,
+            "reranked": reranked_ms,
+        },
+        "top_ranked_chunk_by_strategy": {
+            "bm25": bm25_chunks[0].chunk_id if bm25_chunks else None,
+            "dense": dense_chunks[0].chunk_id if dense_chunks else None,
+            "hybrid": hybrid_chunks[0].chunk_id if hybrid_chunks else None,
+            "reranked": reranked_chunks[0].chunk_id if reranked_chunks else None,
+        },
+    }
+
+    strategies = {
+        "bm25": RetrievalStrategyResult(
+            strategy_name="BM25 Lexical Retrieval",
+            retrieval_ms=bm25_ms,
+            total_candidates=len(bm25_chunks),
+            chunks=bm25_chunks,
+        ),
+        "dense": RetrievalStrategyResult(
+            strategy_name="Dense Vector Retrieval",
+            retrieval_ms=dense_ms,
+            total_candidates=len(dense_chunks),
+            chunks=dense_chunks,
+        ),
+        "hybrid": RetrievalStrategyResult(
+            strategy_name="Hybrid Retrieval (RRF)",
+            retrieval_ms=hybrid_ms,
+            total_candidates=len(hybrid_chunks),
+            chunks=hybrid_chunks,
+        ),
+        "reranked": RetrievalStrategyResult(
+            strategy_name="Hybrid + Cross-Encoder Reranking",
+            retrieval_ms=reranked_ms,
+            total_candidates=len(reranked_chunks),
+            chunks=reranked_chunks,
+        ),
+    }
+
+    return RetrievalComparisonResponse(
+        query=query,
+        top_k=k,
+        strategies=strategies,
+        summary=summary,
+    )
+
