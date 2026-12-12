@@ -1,9 +1,11 @@
-"""Persistent ChromaDB vector store manager and document catalog."""
+"""Persistent ChromaDB vector store manager, schema migration, and document catalog."""
 
 import json
+import shutil
 import logging
+from datetime import datetime, timezone
 from pathlib import Path
-from typing import List, Tuple, Optional, Dict, Any
+from typing import List, Tuple, Optional, Dict, Any, Callable
 import chromadb
 from chromadb.config import Settings as ChromaSettings
 from langchain_core.documents import Document
@@ -15,28 +17,60 @@ from app.services.telemetry import trace_span
 
 logger = logging.getLogger("rag_system.vector_store")
 
+# Registry of callbacks invoked when a collection mutates (persist_dir_str, collection_name)
+_mutation_hooks: List[Callable[[str, str], None]] = []
+
+
+def register_store_mutation_hook(hook: Callable[[str, str], None]) -> None:
+    """Register a callback notified whenever chunks/documents in a store change."""
+    if hook not in _mutation_hooks:
+        _mutation_hooks.append(hook)
+
+
+def _notify_store_mutated(persist_dir: Path, collection_name: str) -> None:
+    resolved = str(persist_dir.resolve())
+    for hook in _mutation_hooks:
+        try:
+            hook(resolved, collection_name)
+        except Exception as exc:
+            logger.warning(f"Store mutation hook failed: {exc}")
+
+
+class EmbeddingDimensionMismatchError(RuntimeError):
+    """Raised when an existing Chroma collection's vector dimension mismatches active embeddings."""
+
 
 class VectorStoreManager:
     """Manages persistent vector storage in ChromaDB and tracks indexed documents."""
 
-    def __init__(self):
+    def __init__(
+        self,
+        persist_dir: Optional[Path] = None,
+        collection_name: Optional[str] = None,
+        auto_migrate: bool = True,
+    ):
         settings = get_settings()
-        self.persist_dir = settings.CHROMA_PERSIST_DIR
-        self.collection_name = settings.CHROMA_COLLECTION_NAME
+        self.persist_dir = Path(persist_dir) if persist_dir is not None else Path(settings.CHROMA_PERSIST_DIR)
+        self.collection_name = collection_name or settings.CHROMA_COLLECTION_NAME
         self.registry_file = self.persist_dir / "documents_registry.json"
 
         self.persist_dir.mkdir(parents=True, exist_ok=True)
 
-        # Initialize Chroma persistent client
         self.client = chromadb.PersistentClient(
             path=str(self.persist_dir),
             settings=ChromaSettings(anonymized_telemetry=False, is_persistent=True),
         )
         self.collection = self.client.get_or_create_collection(
             name=self.collection_name,
-            metadata={"hnsw:space": "cosine"},
+            metadata={
+                "hnsw:space": "cosine",
+                "embedding_provider": settings.EMBEDDING_PROVIDER,
+                "embedding_model": settings.EMBEDDING_MODEL,
+                "embedding_dim": int(settings.EMBEDDING_DIM),
+            },
         )
         self._load_registry()
+        self._ensure_collection_compatibility(auto_migrate=auto_migrate)
 
     def _load_registry(self) -> None:
         """Load document metadata registry from disk."""
@@ -58,6 +92,150 @@ class VectorStoreManager:
         except Exception as e:
             logger.error(f"Failed to save document registry: {e}")
 
+    def inspect_collection_embedding_state(self) -> Dict[str, Any]:
+        """Inspect current Chroma collection vector dimension and stored metadata."""
+        count = self.collection.count()
+        meta = dict(self.collection.metadata or {})
+        actual_dim: Optional[int] = None
+        if count > 0:
+            sample = self.collection.peek(1)
+            embs = sample.get("embeddings")
+            if embs is not None and len(embs) > 0:
+                actual_dim = len(embs[0])
+        return {
+            "collection_name": self.collection_name,
+            "count": count,
+            "actual_dim": actual_dim,
+            "metadata": meta,
+        }
+
+    def _backup_persist_dir(self, tag: str) -> Path:
+        """Create a filesystem backup of the current persist directory prior to migration."""
+        ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+        backup_dir = self.persist_dir.parent / f"{self.persist_dir.name}_backup_{tag}_{ts}"
+        shutil.copytree(self.persist_dir, backup_dir, dirs_exist_ok=True)
+        logger.info(f"Created ChromaDB backup at '{backup_dir}'.")
+        return backup_dir
+
+    def _ensure_collection_compatibility(self, auto_migrate: bool = True) -> None:
+        """Verify stored vectors match active embedding model/dimension, migrating safely if mismatched."""
+        settings = get_settings()
+        state = self.inspect_collection_embedding_state()
+        count = state["count"]
+        actual_dim = state["actual_dim"]
+        meta = state["metadata"]
+
+        if count == 0 or actual_dim is None:
+            return
+
+        expected_dim = int(settings.EMBEDDING_DIM)
+        recorded_model = meta.get("embedding_model")
+        dim_mismatch = actual_dim != expected_dim
+        model_mismatch = bool(recorded_model and recorded_model != settings.EMBEDDING_MODEL)
+
+        if not dim_mismatch and not model_mismatch:
+            return
+
+        if not auto_migrate:
+            raise EmbeddingDimensionMismatchError(
+                f"Collection '{self.collection_name}' has {count} vectors with dim={actual_dim}, "
+                f"model='{recorded_model}', incompatible with active model '{settings.EMBEDDING_MODEL}' (dim={expected_dim})."
+            )
+
+        logger.warning(
+            f"Detected embedding incompatibility in '{self.collection_name}' "
+            f"(stored dim={actual_dim}, model={recorded_model}; active dim={expected_dim}, model={settings.EMBEDDING_MODEL}). "
+            "Starting safe backup and rebuild..."
+        )
+        self.migrate_collection_embeddings(backup_tag=f"{actual_dim}d")
+
+    def migrate_collection_embeddings(self, backup_tag: str = "legacy") -> Dict[str, Any]:
+        """Safely back up and rebuild the collection with the active embedding model."""
+        settings = get_settings()
+        backup_path = self._backup_persist_dir(backup_tag)
+
+        existing = self.collection.get(include=["documents", "metadatas"])
+        ids = existing.get("ids") or []
+        docs = existing.get("documents") or []
+        metas = existing.get("metadatas") or []
+
+        embed_model = get_embeddings_model()
+        new_embeddings = embed_model.embed_documents(docs) if docs else []
+        if new_embeddings and len(new_embeddings[0]) != int(settings.EMBEDDING_DIM):
+            actual = len(new_embeddings[0])
+            logger.warning(
+                f"Active embedding dimension ({actual}) differs from configured EMBEDDING_DIM ({settings.EMBEDDING_DIM})."
+            )
+
+        staging_name = f"{self.collection_name}__migrating"
+        try:
+            self.client.delete_collection(name=staging_name)
+        except Exception:
+            pass
+
+        new_dim = len(new_embeddings[0]) if new_embeddings else int(settings.EMBEDDING_DIM)
+        staging = self.client.create_collection(
+            name=staging_name,
+            metadata={
+                "hnsw:space": "cosine",
+                "embedding_provider": settings.EMBEDDING_PROVIDER,
+                "embedding_model": settings.EMBEDDING_MODEL,
+                "embedding_dim": new_dim,
+            },
+        )
+        if ids:
+            batch_size = 200
+            for i in range(0, len(ids), batch_size):
+                staging.add(
+                    ids=ids[i : i + batch_size],
+                    embeddings=new_embeddings[i : i + batch_size],
+                    documents=docs[i : i + batch_size],
+                    metadatas=metas[i : i + batch_size],
+                )
+
+        if staging.count() != len(ids):
+            raise RuntimeError(
+                f"Migration verification failed: expected {len(ids)} chunks, got {staging.count()}."
+            )
+
+        # Replace legacy collection after staging verification succeeds
+        self.client.delete_collection(name=self.collection_name)
+        self.collection = self.client.create_collection(
+            name=self.collection_name,
+            metadata={
+                "hnsw:space": "cosine",
+                "embedding_provider": settings.EMBEDDING_PROVIDER,
+                "embedding_model": settings.EMBEDDING_MODEL,
+                "embedding_dim": new_dim,
+            },
+        )
+        if ids:
+            batch_size = 200
+            for i in range(0, len(ids), batch_size):
+                self.collection.add(
+                    ids=ids[i : i + batch_size],
+                    embeddings=new_embeddings[i : i + batch_size],
+                    documents=docs[i : i + batch_size],
+                    metadatas=metas[i : i + batch_size],
+                )
+        try:
+            self.client.delete_collection(name=staging_name)
+        except Exception:
+            pass
+
+        self._save_registry()
+        _notify_store_mutated(self.persist_dir, self.collection_name)
+        logger.info(
+            f"Successfully migrated '{self.collection_name}' ({len(ids)} chunks) to dim={new_dim} "
+            f"using '{settings.EMBEDDING_MODEL}'. Backup preserved at '{backup_path}'."
+        )
+        return {
+            "migrated_chunks": len(ids),
+            "new_dim": new_dim,
+            "backup_path": str(backup_path),
+            "embedding_model": settings.EMBEDDING_MODEL,
+        }
+
     def add_chunks(
         self,
         documents: List[Document],
@@ -71,7 +249,6 @@ class VectorStoreManager:
             "vector_store.add_chunks",
             {"document_id": doc_info.document_id, "chunks_count": len(documents)},
         ):
-            # Check for existing document by document_id or filename
             existing_id = None
             for d_id, meta in self._registry.items():
                 if d_id == doc_info.document_id or meta.get("filename") == doc_info.filename:
@@ -82,12 +259,10 @@ class VectorStoreManager:
                 logger.info(f"Duplicate document detected ({existing_id}). Replacing existing chunks.")
                 self.delete_document(existing_id)
 
-            # Generate embeddings
             embed_model = get_embeddings_model()
             texts = [doc.page_content for doc in documents]
             embeddings = embed_model.embed_documents(texts)
 
-            # Format for Chroma
             ids = [
                 doc.metadata.get("chunk_id", f"{doc_info.document_id}_chunk_{i}")
                 for i, doc in enumerate(documents)
@@ -105,7 +280,6 @@ class VectorStoreManager:
                 for i, doc in enumerate(documents)
             ]
 
-            # Upsert into Chroma
             self.collection.upsert(
                 ids=ids,
                 embeddings=embeddings,
@@ -113,20 +287,63 @@ class VectorStoreManager:
                 metadatas=metadatas,
             )
 
-            # Update registry
             self._registry[doc_info.document_id] = doc_info.model_dump()
             self._save_registry()
+            _notify_store_mutated(self.persist_dir, self.collection_name)
 
             logger.info(
                 f"Successfully indexed {len(documents)} chunks for document {doc_info.filename} ({doc_info.document_id})"
             )
             return len(documents)
 
+    def add_passages_batch(
+        self,
+        ids: List[str],
+        texts: List[str],
+        metadatas: List[Dict[str, Any]],
+        embeddings: Optional[List[List[float]]] = None,
+        batch_size: int = 200,
+    ) -> int:
+        """Index pre-chunked passages (used by unified benchmark ingestion)."""
+        if not ids:
+            return 0
+        if embeddings is None:
+            embed_model = get_embeddings_model()
+            embeddings = embed_model.embed_documents(texts)
+
+        for i in range(0, len(ids), batch_size):
+            self.collection.upsert(
+                ids=ids[i : i + batch_size],
+                embeddings=embeddings[i : i + batch_size],
+                documents=texts[i : i + batch_size],
+                metadatas=metadatas[i : i + batch_size],
+            )
+        _notify_store_mutated(self.persist_dir, self.collection_name)
+        return self.collection.count()
+
+    def reset_collection(self) -> None:
+        """Clear and recreate the current collection cleanly."""
+        settings = get_settings()
+        try:
+            self.client.delete_collection(name=self.collection_name)
+        except Exception:
+            pass
+        self.collection = self.client.get_or_create_collection(
+            name=self.collection_name,
+            metadata={
+                "hnsw:space": "cosine",
+                "embedding_provider": settings.EMBEDDING_PROVIDER,
+                "embedding_model": settings.EMBEDDING_MODEL,
+                "embedding_dim": int(settings.EMBEDDING_DIM),
+            },
+        )
+        self._registry = {}
+        self._save_registry()
+        _notify_store_mutated(self.persist_dir, self.collection_name)
+
     def delete_document(self, document_id: str) -> Tuple[bool, int]:
         """Delete a document and its associated vector chunks from ChromaDB."""
         with trace_span("vector_store.delete_document", {"document_id": document_id}):
-            # Find in registry or search in Chroma
-            doc_info = self._registry.get(document_id)
             initial_count = self.collection.count()
 
             try:
@@ -134,15 +351,14 @@ class VectorStoreManager:
             except Exception as e:
                 logger.warning(f"Chroma delete with where-filter encountered: {e}")
 
-            # Also verify count difference
             new_count = self.collection.count()
             deleted_count = max(0, initial_count - new_count)
 
-            # Remove from registry
             if document_id in self._registry:
                 del self._registry[document_id]
                 self._save_registry()
 
+            _notify_store_mutated(self.persist_dir, self.collection_name)
             return True, deleted_count
 
     def list_documents(self) -> List[DocumentInfo]:
@@ -190,12 +406,8 @@ class VectorStoreManager:
             distances = results["distances"][0] if results.get("distances") else [0.0] * len(docs)
 
             for doc_text, meta, dist in zip(docs, metas, distances):
-                # Cosine distance in Chroma is in [0, 2], where 0 is identical and 2 is opposite.
-                # Convert to cosine similarity: sim = 1.0 - dist
-                # Clip to [0.0, 1.0] for clean probability-like relevance scoring
                 similarity = max(0.0, min(1.0, 1.0 - dist))
-
-                doc = Document(page_content=doc_text, metadata=meta)
+                doc = Document(page_content=doc_text, metadata=meta or {})
                 retrieved.append((doc, round(similarity, 4)))
 
             return retrieved

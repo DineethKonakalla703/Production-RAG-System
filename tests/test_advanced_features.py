@@ -1,14 +1,14 @@
-"""Tests for advanced retrieval instrumentation, hybrid search, cross-encoder reranking, and RAGAS scoring."""
+"""Tests for advanced retrieval instrumentation, hybrid search, cross-encoder reranking, and custom heuristics."""
 
 import pytest
 from app.models.schemas import RetrievedChunk, SourceCitation, QueryRequest
 from app.services.hybrid_retrieval import tokenize_for_bm25, BM25Manager, hybrid_search
 from app.services.reranker import CrossEncoderReranker
-from app.services.ragas_eval import (
-    calculate_ragas_faithfulness,
-    calculate_ragas_answer_relevance,
-    calculate_ragas_context_precision,
-    calculate_ragas_context_recall,
+from app.services.heuristic_eval import (
+    calculate_heuristic_faithfulness,
+    calculate_heuristic_answer_relevance,
+    calculate_heuristic_context_precision,
+    calculate_heuristic_context_recall,
 )
 from app.services.evaluation import compute_exact_match, compute_llm_as_judge
 from app.services.telemetry import log_retrieval_and_query_audit, get_recent_query_audit_logs
@@ -112,8 +112,8 @@ def test_cross_encoder_reranker():
     assert reranked[0].score > reranked[1].score
 
 
-def test_ragas_scoring_metrics():
-    """Image 3 requirement: RAGAS for scoring."""
+def test_custom_heuristic_scoring_metrics():
+    """Verify custom lexical/token-overlap heuristic scoring metrics."""
     chunks = [
         RetrievedChunk(
             chunk_id="c1",
@@ -125,30 +125,26 @@ def test_ragas_scoring_metrics():
         )
     ]
 
-    # Faithfulness
-    f_score = calculate_ragas_faithfulness(
+    f_score = calculate_heuristic_faithfulness(
         answer="TLS 1.3 is exclusively enforced for all external API endpoints.",
         context_chunks=chunks,
     )
     assert f_score == 1.0
 
-    # Answer Relevance
-    r_score = calculate_ragas_answer_relevance(
+    r_score = calculate_heuristic_answer_relevance(
         question="What TLS version is enforced for external endpoints?",
         answer="TLS 1.3 is enforced for external endpoints.",
     )
     assert r_score >= 0.5
 
-    # Context Precision
-    p_score = calculate_ragas_context_precision(
+    p_score = calculate_heuristic_context_precision(
         retrieved_chunks=chunks,
         expected_document="security.md",
         expected_passages=["TLS 1.3"],
     )
     assert p_score == 1.0
 
-    # Context Recall
-    rec_score = calculate_ragas_context_recall(
+    rec_score = calculate_heuristic_context_recall(
         context_chunks=chunks,
         expected_passages=["TLS 1.3 is exclusively enforced"],
         key_facts=["TLS 1.3"],

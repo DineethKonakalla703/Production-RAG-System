@@ -143,6 +143,7 @@ def log_retrieval_and_query_audit(
     citations: List[Any],
     insufficient_context: bool,
     timing: Dict[str, float],
+    provider_info: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """Instruments retrieval by logging the query, returned chunks, similarity scores,
 
@@ -190,6 +191,7 @@ def log_retrieval_and_query_audit(
         "query_id": query_id,
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "query": question,
+        "provider_info": provider_info or {},
         "retrieved_chunk_count": len(retrieved_chunks),
         "chunks_used_count": used_count,
         "chunk_utilization_rate": utilization_rate,

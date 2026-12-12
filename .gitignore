@@ -36,6 +36,7 @@ env/
 data/uploads/*
 !data/uploads/.gitkeep
 data/chroma/*
+data/chroma_backup_*/
 !data/chroma/.gitkeep
 data/evaluation/results/*
 !data/evaluation/results/.gitkeep
@@ -65,13 +66,31 @@ phoenix/
 
 # Evaluation benchmark runtime databases, binary matrices, and caches
 large_scale_rag_evaluation/chroma_db/
+large_scale_rag_evaluation/chroma_db_5k/
+large_scale_rag_evaluation/historical_results_*/
 large_scale_rag_evaluation/.mplcache/
 large_scale_rag_evaluation/data/*.pkl
 large_scale_rag_evaluation/data/*.npy
 large_scale_rag_evaluation/data/squad_v2_dev.json
+large_scale_rag_evaluation/data/squad_v2_train.json
 *.sqlite3
 *.pkl
 *.npy
 *.bin
 scratch/
+
+# Personal interview prep & internal audit files (kept outside public repo)
+*INTERVIEW*
+*Interview*
+LTM_Technical_Interview_Preparation*
+FINAL_RESUME_VERIFICATION_REPORT.md
+resume_verification/
+independent_audit_followup/
+final_resume_verification/
+RAG_Evaluation_Results/
+RAG_Evaluation_Summary.pdf
+RAG_Metric_*
+RAG_Technical_Audit.md
+RAG_Test_Execution_Report.md
+RAG_Web_Application_Feasibility_and_Audit.md
 

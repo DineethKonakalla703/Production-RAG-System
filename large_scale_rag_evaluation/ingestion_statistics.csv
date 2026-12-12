@@ -1,2 +1,2 @@
-corpus_scale,indexed_chunks,embedding_model,embedding_dim,model_load_time_s,embedding_time_s,embedding_throughput_pps,chroma_indexing_time_s,bm25_build_time_s,total_indexing_time_s,chroma_disk_mb,ram_consumed_mb
-Small (1k),1000,all-MiniLM-L6-v2,384,0.386,32.998,30.3,1.072,0.08,34.15,12.56,406.43
+corpus_scale,indexed_chunks,embedding_model,embedding_dim,model_load_time_s,embedding_time_s,embedding_throughput_pps,chroma_indexing_time_s,bm25_build_time_s,total_indexing_time_s,chroma_disk_mb,process_rss_mb,rss_delta_mb,os_platform
+Small (1k),1000,sentence-transformers/all-MiniLM-L6-v2,384,23.596,30.873,32.39,1.414,0.142,32.429,14.32,770.32,690.49,Windows-11-10.0.26300-SP0

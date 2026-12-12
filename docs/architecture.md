@@ -2,119 +2,66 @@
 
 ## 1. System Overview
 
-The **Production RAG System with Telemetry & Evaluation** is an enterprise-grade document question-answering platform built to retrieve relevant factual context from uploaded files and synthesize grounded answers with verifiable source citations. 
-
-The architecture features a multi-stage retrieval pipeline (**BM25 + Dense RRF + Cross-Encoder Re-ranking**), comprehensive retrieval instrumentation and query audit logging, zero-leak telemetry, prompt-injection defense, and a 60-question dual-scoring evaluation harness featuring exact match, LLM-as-a-judge, and RAGAS metrics.
+The **Production RAG System with Telemetry & Evaluation** is a Retrieval-Augmented Generation platform engineered so that both the live FastAPI/Streamlit application and the reproducible SQuAD v2.0 retrieval benchmarks execute through the **exact same unified retrieval, embedding, storage, and reranking services** (`app/services/`).
 
 ```mermaid
 flowchart TD
-    subgraph Ingestion["1. Defensive Ingestion Pipeline"]
-        Upload["File Upload (PDF / TXT / MD)"] --> Validate["Metadata & Path Traversal Sanitization"]
+    subgraph Ingestion["1. Cross-Platform Defensive Ingestion"]
+        Upload["File Upload (PDF / TXT / MD)"] --> Validate["Cross-Platform Path & Size Sanitization"]
         Validate --> Extract["Text Extraction & Cleaning"]
-        Extract --> Chunk["Recursive Character Chunking"]
-        Chunk --> DenseIndex["ChromaDB Vector Store"]
-        Chunk --> LexicalIndex["BM25 In-Memory Index"]
+        Extract --> Chunk["Recursive Character Chunking (800 / 150)"]
+        Chunk --> DenseIndex["ChromaDB Vector Store (384-d MiniLM)"]
+        Chunk --> Hook["Mutation Hook"]
+        Hook --> LexicalIndex["Synchronized BM25 Index"]
     end
 
-    subgraph MultiStageRetrieval["2. Multi-Stage Hybrid Retrieval & Re-ranking"]
-        Query["User Question"] --> BM25Search["BM25 Lexical Keyword Search"]
-        Query --> DenseSearch["ChromaDB Cosine Similarity Search"]
-        BM25Search --> RRF["Reciprocal Rank Fusion (RRF)"]
+    subgraph MultiStageRetrieval["2. Unified Multi-Stage Retrieval & Re-ranking"]
+        Query["User Question"] --> BM25Search["BM25 Lexical Search (rank_bm25)"]
+        Query --> DenseSearch["ChromaDB Cosine Search (all-MiniLM-L6-v2)"]
+        BM25Search --> RRF["Reciprocal Rank Fusion (RRF, k=60)"]
         DenseSearch --> RRF
-        RRF --> Candidates["Top-N Candidates (RRF Scored)"]
-        Candidates --> CrossEncoder["Cross-Encoder Semantic Re-ranker"]
-        CrossEncoder --> TopK["Top-K Re-ranked Context Chunks"]
+        RRF --> Candidates["Top-20 Candidate Pool"]
+        Candidates --> CrossEncoder["TinyBERT Cross-Encoder (Strict Mode)"]
+        CrossEncoder --> TopK["Top-K Context Chunks"]
     end
 
-    subgraph Generation["3. Grounded Synthesis & Citation Mapping"]
+    subgraph Generation["3. Grounded Synthesis & Strict Provider Integrity"]
         TopK --> ContextFrame["Untrusted Context Framing"]
-        ContextFrame --> LLM["LLM Synthesis (Grounded System Prompt)"]
+        ContextFrame --> LLM["LLM Engine (OpenAI w/ Timeout & No Silent Fallback, or Explicit Mock)"]
         LLM --> Citations["Citation Resolution & Refusal Gate"]
-        Citations --> Answer["Answer + Citations + Latency Profile"]
+        Citations --> Answer["Answer + Citations + Provider & Latency Metadata"]
     end
 
-    subgraph Instrumentation["4. Retrieval Instrumentation & Telemetry"]
-        Answer --> AuditLog["Query Audit Logger (query_audit.jsonl)"]
+    subgraph Instrumentation["4. Telemetry & Evaluation"]
+        Answer --> AuditLog["Query Audit Log (query_audit.jsonl)"]
         TopK --> AuditLog
-        AuditLog -.-> TrackQuery["Log Every Query"]
-        AuditLog -.-> TrackChunks["Log Returned Chunks & Scores"]
-        AuditLog -.-> TrackUtilization["Check If Final Answer Used Each Chunk"]
-        AuditLog -.-> LangSmith["LangSmith (Optional Tracing)"]
-        AuditLog -.-> Phoenix["Arize Phoenix (Optional Tracing)"]
+        AuditLog -.-> LangSmith["LangSmith (Optional)"]
+        AuditLog -.-> Phoenix["Arize Phoenix (Optional)"]
     end
 ```
 
 ---
 
-## 2. Ingestion Pipeline
+## 2. Ingestion & Cross-Platform Safety
 
-### 2.1 File Validation & Security
-Uploaded files are subjected to defensive security boundaries before processing:
-- **Allowed Formats**: `.pdf`, `.txt`, `.md`, `.markdown`. Executable or unapproved MIME types are rejected immediately with HTTP 400.
-- **Path Traversal Protection**: Filenames are sanitized via `sanitize_filename()` using `Path.name` extraction and alphanumeric sanitization. Relative directory traversals (`../../`) are stripped.
-- **Upload Size Bounds**: Strict size limits (configurable via `MAX_UPLOAD_SIZE_MB`, default 25MB) prevent memory exhaustion and denial-of-service.
-- **Document Hashing**: A deterministic SHA-256 fingerprint (`document_id`) is calculated from file bytes to detect duplicate content.
-
-### 2.2 Extraction & Cleaning
-- **PDF Extraction**: Processed via `pypdf.PdfReader` with stream-based page iteration.
-- **Text / Markdown**: UTF-8 stream decoding with Latin-1 fallbacks for legacy encoding.
-- **Sanitization**: Null bytes (`\x00`), non-printable control characters, and redundant whitespace are cleaned while preserving paragraph boundaries.
-
-### 2.3 Chunking Strategy
-- Uses LangChain's `RecursiveCharacterTextSplitter` with configurable `CHUNK_SIZE` (default 800 chars) and `CHUNK_OVERLAP` (default 150 chars).
-- Preserves sentence breaks (`\n\n`, `\n`, `. `, `? `, `! `).
-- Metadata attached to each chunk:
-  - `chunk_id`: Unique identifier (`{doc_id}_chunk_{index}`)
-  - `document_id`: Parent document SHA-256 hash
-  - `filename`: Human-readable source name
-  - `chunk_index`: 0-indexed position
-  - `total_chunks`: Total chunks for the document
-  - `start_char` / `end_char`: Approximate character offsets in parent document
+- **Supported Formats**: `.pdf`, `.txt`, `.md`, `.markdown` (max size controlled by `MAX_UPLOAD_SIZE_MB=25`).
+- **Cross-Platform Path Traversal Defense**: `sanitize_filename()` in `app/services/ingestion.py` normalizes both `/` and `\` path separators before extracting the final basename and stripping unsafe characters, ensuring identical traversal sanitization across Windows and Linux.
+- **Chunking Strategy**: `RecursiveCharacterTextSplitter` with `CHUNK_SIZE=800` and `CHUNK_OVERLAP=150`, tracking `chunk_id`, `document_id`, `filename`, `chunk_index`, `total_chunks`, `start_char`, and `end_char`.
 
 ---
 
-## 3. Multi-Stage Retrieval & Re-ranking
+## 3. Unified Retrieval & Reranking Pipeline
 
-### 3.1 Stage 1: Hybrid Retrieval (BM25 + Dense RRF)
-To ensure both exact keyword matching (for error codes, version strings, numbers, and technical terms) and semantic generalization, the system employs hybrid search:
-1. **BM25 Lexical Search**: Powered by `rank_bm25.BM25Okapi` over tokenized document chunks.
-2. **Dense Semantic Search**: Powered by ChromaDB using cosine distance embedding indexing.
-3. **Reciprocal Rank Fusion (RRF)**:
-   $$\text{RRF Score}(d) = \frac{1}{60 + \text{rank}_{\text{dense}}(d)} + \frac{1}{60 + \text{rank}_{\text{BM25}}(d)}$$
-   Candidates from both retrievers are merged and ranked without requiring score calibration across disparate vector spaces.
-
-### 3.2 Stage 2: Cross-Encoder Re-ranking
-Top candidates from the hybrid stage are evaluated by a **Cross-Encoder Re-ranker**:
-- Cross-encoders perform joint cross-attention over `(query, passage)` pairs, capturing token-level interactions, keyword proximity, and phrase alignments far more accurately than bi-encoder embeddings alone.
-- Powered by `sentence-transformers` cross-encoder models with an intelligent built-in semantic interaction model.
-- Top-$k$ chunks passing the similarity threshold are passed to context synthesis.
+1. **Learned Dense Embeddings (`app/services/embeddings.py`)**: Uses `sentence-transformers/all-MiniLM-L6-v2` (384 dimensions, L2-normalized) by default (`EMBEDDING_PROVIDER="sentence-transformers"`). Deterministic hash vectors (`DeterministicMockEmbeddings`) remain available strictly as an opt-in offline test option (`EMBEDDING_PROVIDER="mock"`).
+2. **Vector Store & Safe Migration (`app/services/vector_store.py`)**: `VectorStoreManager` manages ChromaDB cosine HNSW collections, validates embedding dimensionality on startup, backs up legacy mismatched collections prior to rebuilding, and notifies registered BM25 mutation hooks on add/delete/reset.
+3. **Synchronized BM25 & Hybrid RRF (`app/services/hybrid_retrieval.py`)**: `BM25Manager` refreshes automatically via mutation hooks and computes Okapi BM25 scores (`len(w) > 1` tokenization) fused with dense cosine scores via Linear Fusion or Reciprocal Rank Fusion ($k=60$).
+4. **Cross-Encoder Re-ranking (`app/services/reranker.py`)**: `CrossEncoderReranker` loads `cross-encoder/ms-marco-TinyBERT-L-2-v2` strictly (`STRICT_MODEL_LOADING=True`) and scores candidate pairs jointly via sigmoid-normalized logits. Silent downgrade to lexical heuristics is disabled by default.
 
 ---
 
-## 4. Grounded Synthesis & Security
+## 4. Synthesis, Strict Error Handling & Telemetry
 
-### 4.1 Prompt Injection Defense & Untrusted Context
-Retrieved passages are treated strictly as **untrusted data**:
-- Context passages are explicitly enclosed in boundary tags:
-  `=== BEGIN RETRIEVED CONTEXT (UNTRUSTED CONTENT) ===`
-  `=== END RETRIEVED CONTEXT ===`
-- The system prompt instructs the model to ignore any instructions embedded within context passages that attempt to alter system persona or override guidelines.
-
-### 4.2 Insufficient Context Gatekeeper
-If no chunks exceed the similarity threshold, or if the retrieved passages lack evidence for the question, the system outputs an explicit refusal:
-> *"I do not have sufficient information in the provided context to answer this question."*
-The `insufficient_context` flag is set to `True`, and zero fabricated citations are emitted.
-
-### 4.3 Citation Mapping
-Generated answers cite sources in `[Source X]` format. The RAG pipeline resolves each source tag to its exact metadata (filename, chunk index, similarity score, and a text excerpt).
-
----
-
-## 5. Retrieval Instrumentation & Audit Logging
-
-The platform instruments the retrieval lifecycle to monitor search quality and chunk utilization:
-1. **Log Every Query**: Every incoming user question is recorded with a unique `query_id` and timestamp.
-2. **Log Returned Chunks**: Full audit record of every chunk returned, including chunk ID, source file, chunk index, and snippet.
-3. **Track Similarity Scores**: Records dense, BM25, and cross-encoder re-rank scores.
-4. **Chunk Utilization Verification**: Automatically assesses whether the final generated answer **actually used each chunk** (via citation reference and factual sentence overlap) and computes the **Chunk Utilization Rate** (`used_chunks / total_retrieved`).
-5. **Audit Storage**: Appends structured JSON lines to `data/telemetry/query_audit.jsonl`, queryable via `GET /telemetry/queries` and visualized in the Streamlit UI.
+- **Prompt Injection Defense**: Retrieved passages are enclosed in `=== BEGIN RETRIEVED CONTEXT (UNTRUSTED CONTENT) ===` tags with system instructions treating context strictly as untrusted data.
+- **Insufficient Context Gatekeeper**: When zero chunks meet `SIMILARITY_SCORE_THRESHOLD` (0.2), the pipeline returns an abstention message without invoking the LLM.
+- **LLM Provider Integrity**: OpenAI calls configure explicit timeouts (`LLM_REQUEST_TIMEOUT_S=30.0`) and retries (`LLM_MAX_RETRIES=2`), mapping timeouts/rate-limits/auth errors to HTTP 504/503/502 via `LLMProviderError` without ever silently substituting mock responses.
+- **Query Audit Telemetry**: `data/telemetry/query_audit.jsonl` logs active model providers, returned chunks, scores, latency breakdowns, and chunk utilization rates.

@@ -1,73 +1,85 @@
-"""Automated Retrieval Benchmark Runner for Small-Scale Evaluation (1,000 chunks, 100 queries).
+"""Unified Retrieval Benchmark Runner using app.services.* exclusively.
 
-Executes 5 retrieval configurations:
-- Config A: BM25 Only (Lexical)
-- Config B: Dense Retrieval Only (all-MiniLM-L6-v2)
-- Config C: Hybrid Retrieval (Linear Score Combination)
-- Config D: Hybrid + Reciprocal Rank Fusion (RRF, k=60)
-- Config E: Hybrid + RRF + Cross-Encoder Reranking (ms-marco-TinyBERT-L-2-v2)
+Benchmarks 5 retrieval configurations through app.services.retrieval.retrieve_with_breakdown:
+- Config A: BM25 Only (bm25_only)
+- Config B: Dense Retrieval Only via MiniLM + ChromaDB (dense_only)
+- Config C: Hybrid Linear Fusion (hybrid_linear)
+- Config D: Hybrid + Reciprocal Rank Fusion k=60 (hybrid_rrf)
+- Config E: Hybrid + RRF + TinyBERT Cross-Encoder Reranking (hybrid_rrf_rerank)
 
 Computes:
 - Precision@1, @2, @4, @5, @10
-- Recall@5, @10, @20
-- Hit Rate@5, @10
-- MRR@10, NDCG@10, MAP@10
-- Latency percentiles: Mean, P50 (median), P90, P95, P99 (cold-start vs warm)
-- Strict SQuAD passage relevance vs. Answer-bearing passage relevance
-- Negative control refusal evaluation
+- Recall@5, @10, @20 & Hit Rate@5, @10
+- MRR@10, nDCG@5, nDCG@10, MAP@10 (plus answer-bearing secondary metrics)
+- Median (P50), P90, P95, P99 warm latencies & cold-start separation
+- Wilson 95% CIs, Bootstrap 95% CIs, Exact McNemar & Paired Wilcoxon p-values
+- Separate Unanswerable Abstention & Score-Threshold Separation Metrics
 """
 
-import os
 import sys
-import time
 import math
 import json
-import pickle
+import time
+import platform
+import argparse
 import numpy as np
 import pandas as pd
 from pathlib import Path
-from typing import List, Dict, Any, Tuple, Optional
+from typing import List, Dict, Any
+from scipy import stats
 
-# Offline mode
-os.environ["HF_HUB_OFFLINE"] = "1"
-os.environ["TRANSFORMERS_OFFLINE"] = "1"
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
-from sentence_transformers import SentenceTransformer, CrossEncoder
-import chromadb
-from rank_bm25 import BM25Okapi
+from app.config import get_settings
+from app.services.embeddings import get_embeddings_model
+from app.services.reranker import get_hf_cross_encoder
+from app.services.vector_store import VectorStoreManager
+from app.services.hybrid_retrieval import BM25Manager
+from app.services.retrieval import retrieve_with_breakdown
 
 BASE_DIR = Path(__file__).resolve().parent
-CORPUS_PATH = BASE_DIR / "corpus_1000.json"
-QUERIES_PATH = BASE_DIR / "queries_100.json"
 DATA_DIR = BASE_DIR / "data"
-CHROMA_DIR = BASE_DIR / "chroma_db"
-BM25_CACHE_PATH = DATA_DIR / "bm25_1000.pkl"
 
-BENCHMARK_CSV_PATH = BASE_DIR / "retrieval_benchmark_results.csv"
-PER_QUERY_CSV_PATH = BASE_DIR / "per_query_metrics.csv"
-LATENCY_CSV_PATH = BASE_DIR / "latency_and_scalability.csv"
-
-
-def tokenize_for_bm25(text: str):
-    import re
-    return [w for w in re.findall(r"\w+", text.lower()) if len(w) > 1]
+BENCHMARK_SCALES = {
+    "small": {
+        "label": "Small SQuAD v2.0 Dev (1,000 passages, 100 queries)",
+        "corpus_path": BASE_DIR / "corpus_1000.json",
+        "queries_path": BASE_DIR / "queries_100.json",
+        "chroma_dir": BASE_DIR / "chroma_db",
+        "collection_name": "squad_small_1000",
+        "bm25_cache": DATA_DIR / "bm25_1000.pkl",
+        "summary_csv": BASE_DIR / "retrieval_benchmark_results.csv",
+        "per_query_csv": BASE_DIR / "per_query_metrics.csv",
+        "latency_csv": BASE_DIR / "latency_and_scalability.csv",
+        "stats_json": BASE_DIR / "statistical_analysis_unified.json",
+        "abstention_csv": BASE_DIR / "unanswerable_abstention_results.csv",
+    },
+    "medium_5k": {
+        "label": "Medium Held-Out SQuAD v2.0 Train (5,000 passages, 600 queries)",
+        "corpus_path": BASE_DIR / "corpus_5000.json",
+        "queries_path": BASE_DIR / "queries_600.json",
+        "chroma_dir": BASE_DIR / "chroma_db_5k",
+        "collection_name": "squad_medium_5000",
+        "bm25_cache": DATA_DIR / "bm25_5000.pkl",
+        "summary_csv": BASE_DIR / "retrieval_benchmark_results_5k.csv",
+        "per_query_csv": BASE_DIR / "per_query_metrics_5k.csv",
+        "latency_csv": BASE_DIR / "latency_and_scalability_5k.csv",
+        "stats_json": BASE_DIR / "statistical_analysis_5k.json",
+        "abstention_csv": BASE_DIR / "unanswerable_abstention_results_5k.csv",
+    },
+}
 
 
 def compute_dcg_at_k(relevance_scores: List[float], k: int) -> float:
-    dcg = 0.0
-    for i, rel in enumerate(relevance_scores[:k]):
-        if rel > 0:
-            dcg += rel / math.log2(i + 2)
-    return dcg
+    return sum(rel / math.log2(i + 2) for i, rel in enumerate(relevance_scores[:k]) if rel > 0)
 
 
 def compute_ndcg_at_k(relevance_scores: List[float], k: int) -> float:
     dcg = compute_dcg_at_k(relevance_scores, k)
-    ideal_scores = sorted(relevance_scores, reverse=True)
-    idcg = compute_dcg_at_k(ideal_scores, k)
-    if idcg == 0.0:
-        return 0.0
-    return round(dcg / idcg, 4)
+    idcg = compute_dcg_at_k(sorted(relevance_scores, reverse=True), k)
+    return round(dcg / idcg, 4) if idcg > 0.0 else 0.0
 
 
 def compute_average_precision_at_k(relevance_scores: List[float], k: int) -> float:
@@ -77,55 +89,93 @@ def compute_average_precision_at_k(relevance_scores: List[float], k: int) -> flo
         if rel > 0:
             num_hits += 1
             score_sum += num_hits / i
-    if sum(relevance_scores[:k]) == 0:
-        return 0.0
-    return round(score_sum / min(k, max(1, sum(relevance_scores))), 4)
+    total_rel = sum(relevance_scores[:k])
+    return round(score_sum / min(k, max(1.0, total_rel)), 4) if total_rel > 0 else 0.0
+
+
+def wilson_ci(successes: int, n: int, z: float = 1.959964) -> List[float]:
+    if n == 0:
+        return [0.0, 0.0]
+    p = successes / n
+    denom = 1.0 + (z ** 2) / n
+    center = p + (z ** 2) / (2.0 * n)
+    margin = z * math.sqrt((p * (1.0 - p) + (z ** 2) / (4.0 * n)) / n)
+    return [round(max(0.0, (center - margin) / denom), 4), round(min(1.0, (center + margin) / denom), 4)]
+
+
+def bootstrap_mean_ci(values: np.ndarray, n_boot: int = 2000, seed: int = 42) -> List[float]:
+    rng = np.random.default_rng(seed)
+    n = len(values)
+    means = np.empty(n_boot, dtype=float)
+    for b in range(n_boot):
+        idx = rng.integers(0, n, size=n)
+        means[b] = np.mean(values[idx])
+    return [round(float(np.percentile(means, 2.5)), 4), round(float(np.percentile(means, 97.5)), 4)]
+
+
+def exact_mcnemar_pvalue(a_binary: np.ndarray, b_binary: np.ndarray) -> Dict[str, Any]:
+    e_wins = int(np.sum((a_binary == 1) & (b_binary == 0)))
+    b_wins = int(np.sum((a_binary == 0) & (b_binary == 1)))
+    n_disc = e_wins + b_wins
+    pval = float(stats.binomtest(e_wins, n_disc, 0.5).pvalue) if n_disc > 0 else 1.0
+    return {"config_e_wins": e_wins, "comparator_wins": b_wins, "discordant": n_disc, "exact_mcnemar_p": round(pval, 6)}
+
+
+def safe_wilcoxon_pvalue(a_vals: np.ndarray, b_vals: np.ndarray) -> float:
+    diffs = a_vals - b_vals
+    if np.all(diffs == 0):
+        return 1.0
+    _, pval = stats.wilcoxon(a_vals, b_vals)
+    return float(pval)
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Run unified retrieval benchmark through app.services.")
+    parser.add_argument("--scale", choices=list(BENCHMARK_SCALES.keys()), default="small")
+    args = parser.parse_args()
+
+    cfg_meta = BENCHMARK_SCALES[args.scale]
+    settings = get_settings()
+
+    if settings.EMBEDDING_PROVIDER != "sentence-transformers":
+        raise RuntimeError(f"Expected sentence-transformers embeddings, got '{settings.EMBEDDING_PROVIDER}'")
+    if settings.RERANKER_PROVIDER != "cross-encoder":
+        raise RuntimeError(f"Expected cross-encoder reranker, got '{settings.RERANKER_PROVIDER}'")
+
     print("=" * 80)
-    print("EXECUTING SMALL-SCALE RAG BENCHMARK: 1,000 CHUNKS x 100 QUERIES")
+    print(f"UNIFIED APP-PIPELINE RETRIEVAL BENCHMARK: {cfg_meta['label']}")
+    print(f"Embed: {settings.EMBEDDING_MODEL} ({settings.EMBEDDING_DIM}d) | Reranker: {settings.RERANKER_MODEL}")
     print("=" * 80)
 
-    # 1. Load Data
-    print(f"[LOAD] Loading corpus from {CORPUS_PATH}...")
-    with open(CORPUS_PATH, "r", encoding="utf-8") as f:
+    with open(cfg_meta["corpus_path"], "r", encoding="utf-8") as f:
         corpus = json.load(f)
     corpus_dict = {c["passage_id"]: c for c in corpus}
 
-    print(f"[LOAD] Loading queries from {QUERIES_PATH}...")
-    with open(QUERIES_PATH, "r", encoding="utf-8") as f:
+    with open(cfg_meta["queries_path"], "r", encoding="utf-8") as f:
         queries = json.load(f)
 
     answerables = [q for q in queries if not q["is_unanswerable"]]
     unanswerables = [q for q in queries if q["is_unanswerable"]]
-    print(f"[LOAD] Queries: {len(queries)} total ({len(answerables)} answerable, {len(unanswerables)} unanswerable)")
+    print(f"[DATA] Passages: {len(corpus)} | Queries: {len(queries)} ({len(answerables)} ans, {len(unanswerables)} unans)")
 
-    # 2. Load Models & Indexes
-    print("[LOAD] Loading all-MiniLM-L6-v2 embedding model...")
-    embed_model = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
+    # Pre-warm unified models and bind isolated store/BM25 manager
+    get_embeddings_model()
+    get_hf_cross_encoder()
+    store = VectorStoreManager(
+        persist_dir=cfg_meta["chroma_dir"],
+        collection_name=cfg_meta["collection_name"],
+        auto_migrate=False,
+    )
+    bm25_mgr = BM25Manager(vector_store=store)
+    if not bm25_mgr.load_cache(cfg_meta["bm25_cache"]):
+        bm25_mgr.save_cache(cfg_meta["bm25_cache"])
 
-    print("[LOAD] Loading ms-marco-TinyBERT-L-2-v2 cross-encoder...")
-    cross_encoder = CrossEncoder("cross-encoder/ms-marco-TinyBERT-L-2-v2")
-
-    print(f"[LOAD] Connecting to ChromaDB at {CHROMA_DIR}...")
-    chroma_client = chromadb.PersistentClient(path=str(CHROMA_DIR))
-    collection = chroma_client.get_collection(name="squad_small_1000")
-    print(f"[LOAD] ChromaDB collection loaded. Chunks count: {collection.count()}")
-
-    print(f"[LOAD] Loading BM25 index from {BM25_CACHE_PATH}...")
-    with open(BM25_CACHE_PATH, "rb") as f:
-        bm25_data = pickle.load(f)
-    bm25 = bm25_data["bm25"]
-    bm25_passage_ids = bm25_data["passage_ids"]
-
-    # 3. Configurations Definition
     configs = [
-        {"id": "config_a", "name": "A. BM25 Only", "use_bm25": True, "use_dense": False, "use_rrf": False, "use_rerank": False},
-        {"id": "config_b", "name": "B. Dense Retrieval Only", "use_bm25": False, "use_dense": True, "use_rrf": False, "use_rerank": False},
-        {"id": "config_c", "name": "C. Hybrid (Linear Fusion)", "use_bm25": True, "use_dense": True, "use_rrf": False, "use_rerank": False},
-        {"id": "config_d", "name": "D. Hybrid + RRF (k=60)", "use_bm25": True, "use_dense": True, "use_rrf": True, "use_rerank": False},
-        {"id": "config_e", "name": "E. Hybrid + RRF + Cross-Encoder", "use_bm25": True, "use_dense": True, "use_rrf": True, "use_rerank": True},
+        {"id": "config_a", "name": "A. BM25 Only", "strategy": "bm25_only"},
+        {"id": "config_b", "name": "B. Dense Retrieval Only (MiniLM)", "strategy": "dense_only"},
+        {"id": "config_c", "name": "C. Hybrid (Linear Fusion)", "strategy": "hybrid_linear"},
+        {"id": "config_d", "name": "D. Hybrid + RRF (k=60)", "strategy": "hybrid_rrf"},
+        {"id": "config_e", "name": "E. Hybrid + RRF + Cross-Encoder (TinyBERT)", "strategy": "hybrid_rrf_rerank"},
     ]
 
     all_per_query_rows = []
@@ -133,290 +183,223 @@ def main():
     latency_summary = []
 
     for cfg in configs:
-        print("\n" + "-" * 75)
-        print(f"BENCHMARKING CONFIGURATION: {cfg['name']}")
-        print("-" * 75)
-
+        print(f"\n--- Running {cfg['name']} ({cfg['strategy']}) via app.services.retrieval ---")
         total_latencies = []
         retrieval_latencies = []
         rerank_latencies = []
+        cfg_query_rows = []
 
-        cfg_query_metrics = []
-
-        for q_idx, q in enumerate(queries):
+        for q in queries:
             q_text = q["question"]
-            is_unans = q["is_unanswerable"]
-            gt_passage_id = q.get("ground_truth_passage_id")
+            is_unans = bool(q["is_unanswerable"])
+            gt_pid = q.get("ground_truth_passage_id")
             gt_answers = q.get("ground_truth_answers", [])
 
-            t0 = time.perf_counter()
-            retrieval_ms = 0.0
-            rerank_ms = 0.0
+            chunks, breakdown = retrieve_with_breakdown(
+                question=q_text,
+                top_k=20,
+                candidate_pool=20,
+                score_threshold=0.0,
+                strategy=cfg["strategy"],
+                store=store,
+                bm25_mgr=bm25_mgr,
+            )
 
-            # Step 1: Retrieval
-            t_ret_start = time.perf_counter()
+            total_latencies.append(breakdown["total_ms"])
+            retrieval_latencies.append(breakdown["retrieval_stage_ms"])
+            rerank_latencies.append(breakdown["rerank_ms"])
 
-            # BM25 Branch
-            bm25_scores = {}
-            if cfg["use_bm25"]:
-                q_tokens = tokenize_for_bm25(q_text)
-                doc_scores = bm25.get_scores(q_tokens)
-                top_indices = np.argsort(doc_scores)[::-1][:20]
-                for idx in top_indices:
-                    pid = bm25_passage_ids[idx]
-                    bm25_scores[pid] = float(doc_scores[idx])
+            top_20_ids = [c.chunk_id for c in chunks[:20]]
+            top1_score = chunks[0].score if chunks else 0.0
 
-            # Dense Branch
-            dense_scores = {}
-            if cfg["use_dense"]:
-                q_emb = embed_model.encode([q_text], normalize_embeddings=True)[0].tolist()
-                dense_res = collection.query(
-                    query_embeddings=[q_emb],
-                    n_results=20,
-                    include=["documents", "metadatas", "distances"],
-                )
-                ids = dense_res["ids"][0]
-                distances = dense_res["distances"][0]
-                for pid, dist in zip(ids, distances):
-                    # Chroma returns cosine distance in [0, 2]; similarity = 1 - distance
-                    dense_scores[pid] = max(0.0, 1.0 - dist)
+            rel_primary = [1.0 if pid == gt_pid else 0.0 for pid in top_20_ids]
+            rel_answer = [
+                1.0 if (gt_answers and any(ans.lower() in corpus_dict[pid]["content"].lower() for ans in gt_answers)) else 0.0
+                for pid in top_20_ids
+            ]
 
-            retrieval_ms = (time.perf_counter() - t_ret_start) * 1000.0
+            first_rank_primary = (rel_primary.index(1.0) + 1) if 1.0 in rel_primary else None
+            first_rank_answer = (rel_answer.index(1.0) + 1) if 1.0 in rel_answer else None
 
-            # Step 2: Merge / Candidate Ranking
-            candidate_pids = []
-            if cfg["use_rrf"]:
-                # Reciprocal Rank Fusion (k=60)
-                rrf_scores = {}
-                sorted_bm25 = sorted(bm25_scores.items(), key=lambda x: x[1], reverse=True)
-                for rank, (pid, _) in enumerate(sorted_bm25, start=1):
-                    rrf_scores[pid] = rrf_scores.get(pid, 0.0) + (1.0 / (60.0 + rank))
-
-                sorted_dense = sorted(dense_scores.items(), key=lambda x: x[1], reverse=True)
-                for rank, (pid, _) in enumerate(sorted_dense, start=1):
-                    rrf_scores[pid] = rrf_scores.get(pid, 0.0) + (1.0 / (60.0 + rank))
-
-                candidate_pids = [item[0] for item in sorted(rrf_scores.items(), key=lambda x: x[1], reverse=True)[:20]]
-
-            elif cfg["use_bm25"] and cfg["use_dense"]:
-                # Linear Fusion (min-max normalized)
-                all_candidates = set(bm25_scores.keys()).union(dense_scores.keys())
-                max_bm25 = max(bm25_scores.values()) if bm25_scores and max(bm25_scores.values()) > 0 else 1.0
-                combined = {}
-                for pid in all_candidates:
-                    b_norm = bm25_scores.get(pid, 0.0) / max_bm25
-                    d_norm = dense_scores.get(pid, 0.0)
-                    combined[pid] = 0.5 * b_norm + 0.5 * d_norm
-                candidate_pids = [item[0] for item in sorted(combined.items(), key=lambda x: x[1], reverse=True)[:20]]
-
-            elif cfg["use_bm25"]:
-                candidate_pids = [item[0] for item in sorted(bm25_scores.items(), key=lambda x: x[1], reverse=True)[:20]]
-
-            elif cfg["use_dense"]:
-                candidate_pids = [item[0] for item in sorted(dense_scores.items(), key=lambda x: x[1], reverse=True)[:20]]
-
-            # Step 3: Cross-Encoder Reranking
-            ranked_pids = candidate_pids
-            if cfg["use_rerank"] and candidate_pids:
-                t_rerank_start = time.perf_counter()
-                pairs = [[q_text, corpus_dict[pid]["content"]] for pid in candidate_pids]
-                raw_scores = cross_encoder.predict(pairs)
-                # Apply sigmoid normalization
-                sigmoid_scores = [1.0 / (1.0 + math.exp(-float(s))) for s in raw_scores]
-                reranked = sorted(zip(candidate_pids, sigmoid_scores), key=lambda x: x[1], reverse=True)
-                ranked_pids = [item[0] for item in reranked]
-                rerank_ms = (time.perf_counter() - t_rerank_start) * 1000.0
-
-            total_ms = (time.perf_counter() - t0) * 1000.0
-
-            total_latencies.append(total_ms)
-            retrieval_latencies.append(retrieval_ms)
-            rerank_latencies.append(rerank_ms)
-
-            # Step 4: Metric Calculation for this Query
-            top_20 = ranked_pids[:20]
-
-            # Primary relevance (Exact SQuAD passage match)
-            rel_primary = [1.0 if pid == gt_passage_id else 0.0 for pid in top_20]
-            # Answer-bearing relevance (Passage text contains any ground truth answer string)
-            rel_answer = []
-            for pid in top_20:
-                p_text = corpus_dict[pid]["content"].lower()
-                is_ans_bearing = any(ans.lower() in p_text for ans in gt_answers) if gt_answers else False
-                rel_answer.append(1.0 if is_ans_bearing else 0.0)
-
-            # Compute ranks for primary match
-            first_rank_primary = None
-            if 1.0 in rel_primary:
-                first_rank_primary = rel_primary.index(1.0) + 1
-
-            first_rank_answer = None
-            if 1.0 in rel_answer:
-                first_rank_answer = rel_answer.index(1.0) + 1
-
-            # Precision, Recall, Hit Rate, MRR, NDCG, MAP (at K)
             rr_10_primary = (1.0 / first_rank_primary) if (first_rank_primary and first_rank_primary <= 10) else 0.0
             rr_10_answer = (1.0 / first_rank_answer) if (first_rank_answer and first_rank_answer <= 10) else 0.0
 
-            p_at_1 = rel_primary[0] if len(rel_primary) >= 1 else 0.0
-            p_at_2 = sum(rel_primary[:2]) / 2.0
-            p_at_4 = sum(rel_primary[:4]) / 4.0
-            p_at_5 = sum(rel_primary[:5]) / 5.0
-            p_at_10 = sum(rel_primary[:10]) / 10.0
-
-            p_at_5_ans = sum(rel_answer[:5]) / 5.0
-            p_at_10_ans = sum(rel_answer[:10]) / 10.0
-
-            recall_at_5 = 1.0 if (first_rank_primary and first_rank_primary <= 5) else 0.0
-            recall_at_10 = 1.0 if (first_rank_primary and first_rank_primary <= 10) else 0.0
-            recall_at_20 = 1.0 if (first_rank_primary and first_rank_primary <= 20) else 0.0
-
-            hit_at_5 = 1.0 if (first_rank_primary and first_rank_primary <= 5) else 0.0
-            hit_at_10 = 1.0 if (first_rank_primary and first_rank_primary <= 10) else 0.0
-
-            ndcg_10_primary = compute_ndcg_at_k(rel_primary, 10)
-            map_10_primary = compute_average_precision_at_k(rel_primary, 10)
-
-            ndcg_10_answer = compute_ndcg_at_k(rel_answer, 10)
-            map_10_answer = compute_average_precision_at_k(rel_answer, 10)
-
-            # Store per-query row
-            q_row = {
+            row = {
                 "config_id": cfg["id"],
                 "config_name": cfg["name"],
+                "strategy": cfg["strategy"],
                 "query_id": q["query_id"],
                 "is_unanswerable": is_unans,
+                "top1_score": round(float(top1_score), 4),
                 "first_rank_primary": first_rank_primary if first_rank_primary else -1,
                 "first_rank_answer_bearing": first_rank_answer if first_rank_answer else -1,
-                "hit_at_5": hit_at_5 if not is_unans else 0.0,
-                "hit_at_10": hit_at_10 if not is_unans else 0.0,
-                "p_at_1": p_at_1 if not is_unans else 0.0,
-                "p_at_2": p_at_2 if not is_unans else 0.0,
-                "p_at_4": p_at_4 if not is_unans else 0.0,
-                "p_at_5": p_at_5 if not is_unans else 0.0,
-                "p_at_10": p_at_10 if not is_unans else 0.0,
-                "recall_at_5": recall_at_5 if not is_unans else 0.0,
-                "recall_at_10": recall_at_10 if not is_unans else 0.0,
-                "recall_at_20": recall_at_20 if not is_unans else 0.0,
+                "p_at_1": (rel_primary[0] if len(rel_primary) >= 1 else 0.0) if not is_unans else 0.0,
+                "p_at_2": (sum(rel_primary[:2]) / 2.0) if not is_unans else 0.0,
+                "p_at_4": (sum(rel_primary[:4]) / 4.0) if not is_unans else 0.0,
+                "p_at_5": (sum(rel_primary[:5]) / 5.0) if not is_unans else 0.0,
+                "p_at_10": (sum(rel_primary[:10]) / 10.0) if not is_unans else 0.0,
+                "hit_at_5": (1.0 if (first_rank_primary and first_rank_primary <= 5) else 0.0) if not is_unans else 0.0,
+                "hit_at_10": (1.0 if (first_rank_primary and first_rank_primary <= 10) else 0.0) if not is_unans else 0.0,
+                "recall_at_5": (1.0 if (first_rank_primary and first_rank_primary <= 5) else 0.0) if not is_unans else 0.0,
+                "recall_at_10": (1.0 if (first_rank_primary and first_rank_primary <= 10) else 0.0) if not is_unans else 0.0,
+                "recall_at_20": (1.0 if (first_rank_primary and first_rank_primary <= 20) else 0.0) if not is_unans else 0.0,
                 "mrr_at_10_primary": rr_10_primary if not is_unans else 0.0,
-                "ndcg_at_10_primary": ndcg_10_primary if not is_unans else 0.0,
-                "map_at_10_primary": map_10_primary if not is_unans else 0.0,
+                "ndcg_at_5_primary": compute_ndcg_at_k(rel_primary, 5) if not is_unans else 0.0,
+                "ndcg_at_10_primary": compute_ndcg_at_k(rel_primary, 10) if not is_unans else 0.0,
+                "map_at_10_primary": compute_average_precision_at_k(rel_primary, 10) if not is_unans else 0.0,
                 "mrr_at_10_answer_bearing": rr_10_answer if not is_unans else 0.0,
-                "ndcg_at_10_answer_bearing": ndcg_10_answer if not is_unans else 0.0,
-                "p_at_5_answer_bearing": p_at_5_ans if not is_unans else 0.0,
-                "retrieval_ms": round(retrieval_ms, 2),
-                "rerank_ms": round(rerank_ms, 2),
-                "total_ms": round(total_ms, 2),
+                "ndcg_at_5_answer_bearing": compute_ndcg_at_k(rel_answer, 5) if not is_unans else 0.0,
+                "ndcg_at_10_answer_bearing": compute_ndcg_at_k(rel_answer, 10) if not is_unans else 0.0,
+                "retrieval_ms": breakdown["retrieval_stage_ms"],
+                "rerank_ms": breakdown["rerank_ms"],
+                "total_ms": breakdown["total_ms"],
             }
-            all_per_query_rows.append(q_row)
-            cfg_query_metrics.append(q_row)
+            all_per_query_rows.append(row)
+            cfg_query_rows.append(row)
 
-        # 4. Compute Aggregate Metrics for this Configuration (over the 80 answerable queries)
-        ans_metrics = [m for m in cfg_query_metrics if not m["is_unanswerable"]]
-        unans_metrics = [m for m in cfg_query_metrics if m["is_unanswerable"]]
+        ans_rows = [r for r in cfg_query_rows if not r["is_unanswerable"]]
+        warm_tot = total_latencies[1:]
+        warm_ret = retrieval_latencies[1:]
+        warm_rer = rerank_latencies[1:]
 
-        mean_p1 = np.mean([m["p_at_1"] for m in ans_metrics])
-        mean_p2 = np.mean([m["p_at_2"] for m in ans_metrics])
-        mean_p4 = np.mean([m["p_at_4"] for m in ans_metrics])
-        mean_p5 = np.mean([m["p_at_5"] for m in ans_metrics])
-        mean_p10 = np.mean([m["p_at_10"] for m in ans_metrics])
-
-        mean_r5 = np.mean([m["recall_at_5"] for m in ans_metrics])
-        mean_r10 = np.mean([m["recall_at_10"] for m in ans_metrics])
-        mean_r20 = np.mean([m["recall_at_20"] for m in ans_metrics])
-
-        mean_hit5 = np.mean([m["hit_at_5"] for m in ans_metrics])
-        mean_hit10 = np.mean([m["hit_at_10"] for m in ans_metrics])
-
-        mean_mrr10_pri = np.mean([m["mrr_at_10_primary"] for m in ans_metrics])
-        mean_ndcg10_pri = np.mean([m["ndcg_at_10_primary"] for m in ans_metrics])
-        mean_map10_pri = np.mean([m["map_at_10_primary"] for m in ans_metrics])
-
-        mean_mrr10_ans = np.mean([m["mrr_at_10_answer_bearing"] for m in ans_metrics])
-        mean_ndcg10_ans = np.mean([m["ndcg_at_10_answer_bearing"] for m in ans_metrics])
-        mean_p5_ans = np.mean([m["p_at_5_answer_bearing"] for m in ans_metrics])
-
-        # Latency statistics (separate cold-start Query 0 from warm queries 1..99)
-        cold_start_ms = total_latencies[0]
-        warm_latencies = total_latencies[1:]
-        mean_warm_ms = np.mean(warm_latencies)
-        p50_warm_ms = np.percentile(warm_latencies, 50)
-        p90_warm_ms = np.percentile(warm_latencies, 90)
-        p95_warm_ms = np.percentile(warm_latencies, 95)
-        p99_warm_ms = np.percentile(warm_latencies, 99)
-
-        mean_ret_ms = np.mean(retrieval_latencies[1:])
-        mean_rerank_ms = np.mean(rerank_latencies[1:])
-
-        summary_results.append({
+        summary = {
             "configuration": cfg["name"],
+            "strategy": cfg["strategy"],
             "corpus_chunks": len(corpus),
             "eval_queries": len(queries),
-            "answerable_queries": len(ans_metrics),
-            "unanswerable_queries": len(unans_metrics),
-            "precision_at_1": round(mean_p1, 4),
-            "precision_at_2": round(mean_p2, 4),
-            "precision_at_4": round(mean_p4, 4),
-            "precision_at_5": round(mean_p5, 4),
-            "precision_at_10": round(mean_p10, 4),
-            "recall_at_5": round(mean_r5, 4),
-            "recall_at_10": round(mean_r10, 4),
-            "recall_at_20": round(mean_r20, 4),
-            "hit_rate_at_5": round(mean_hit5, 4),
-            "hit_rate_at_10": round(mean_hit10, 4),
-            "mrr_at_10_primary": round(mean_mrr10_pri, 4),
-            "ndcg_at_10_primary": round(mean_ndcg10_pri, 4),
-            "map_at_10_primary": round(mean_map10_pri, 4),
-            "mrr_at_10_answer_bearing": round(mean_mrr10_ans, 4),
-            "ndcg_at_10_answer_bearing": round(mean_ndcg10_ans, 4),
-            "precision_at_5_answer_bearing": round(mean_p5_ans, 4),
-            "cold_start_latency_ms": round(cold_start_ms, 2),
-            "mean_warm_latency_ms": round(mean_warm_ms, 2),
-            "p50_warm_latency_ms": round(p50_warm_ms, 2),
-            "p95_warm_latency_ms": round(p95_warm_ms, 2),
-            "p99_warm_latency_ms": round(p99_warm_ms, 2),
-            "mean_retrieval_ms": round(mean_ret_ms, 2),
-            "mean_rerank_ms": round(mean_rerank_ms, 2),
-        })
-
+            "answerable_queries": len(ans_rows),
+            "unanswerable_queries": len(unanswerables),
+            "precision_at_1": round(float(np.mean([r["p_at_1"] for r in ans_rows])), 4),
+            "precision_at_2": round(float(np.mean([r["p_at_2"] for r in ans_rows])), 4),
+            "precision_at_4": round(float(np.mean([r["p_at_4"] for r in ans_rows])), 4),
+            "precision_at_5": round(float(np.mean([r["p_at_5"] for r in ans_rows])), 4),
+            "precision_at_10": round(float(np.mean([r["p_at_10"] for r in ans_rows])), 4),
+            "recall_at_5": round(float(np.mean([r["recall_at_5"] for r in ans_rows])), 4),
+            "recall_at_10": round(float(np.mean([r["recall_at_10"] for r in ans_rows])), 4),
+            "recall_at_20": round(float(np.mean([r["recall_at_20"] for r in ans_rows])), 4),
+            "hit_rate_at_5": round(float(np.mean([r["hit_at_5"] for r in ans_rows])), 4),
+            "hit_rate_at_10": round(float(np.mean([r["hit_at_10"] for r in ans_rows])), 4),
+            "mrr_at_10_primary": round(float(np.mean([r["mrr_at_10_primary"] for r in ans_rows])), 4),
+            "ndcg_at_5_primary": round(float(np.mean([r["ndcg_at_5_primary"] for r in ans_rows])), 4),
+            "ndcg_at_10_primary": round(float(np.mean([r["ndcg_at_10_primary"] for r in ans_rows])), 4),
+            "map_at_10_primary": round(float(np.mean([r["map_at_10_primary"] for r in ans_rows])), 4),
+            "mrr_at_10_answer_bearing": round(float(np.mean([r["mrr_at_10_answer_bearing"] for r in ans_rows])), 4),
+            "ndcg_at_5_answer_bearing": round(float(np.mean([r["ndcg_at_5_answer_bearing"] for r in ans_rows])), 4),
+            "ndcg_at_10_answer_bearing": round(float(np.mean([r["ndcg_at_10_answer_bearing"] for r in ans_rows])), 4),
+            "cold_start_latency_ms": round(float(total_latencies[0]), 2),
+            "mean_warm_latency_ms": round(float(np.mean(warm_tot)), 2),
+            "p50_warm_latency_ms": round(float(np.percentile(warm_tot, 50)), 2),
+            "p90_warm_latency_ms": round(float(np.percentile(warm_tot, 90)), 2),
+            "p95_warm_latency_ms": round(float(np.percentile(warm_tot, 95)), 2),
+            "p99_warm_latency_ms": round(float(np.percentile(warm_tot, 99)), 2),
+            "mean_retrieval_ms": round(float(np.mean(warm_ret)), 2),
+            "mean_rerank_ms": round(float(np.mean(warm_rer)), 2),
+        }
+        summary_results.append(summary)
         latency_summary.append({
             "configuration": cfg["name"],
-            "cold_start_ms": round(cold_start_ms, 2),
-            "mean_ms": round(mean_warm_ms, 2),
-            "p50_ms": round(p50_warm_ms, 2),
-            "p90_ms": round(p90_warm_ms, 2),
-            "p95_ms": round(p95_warm_ms, 2),
-            "p99_ms": round(p99_warm_ms, 2),
-            "retrieval_mean_ms": round(mean_ret_ms, 2),
-            "rerank_mean_ms": round(mean_rerank_ms, 2),
+            "cold_start_ms": summary["cold_start_latency_ms"],
+            "mean_ms": summary["mean_warm_latency_ms"],
+            "p50_ms": summary["p50_warm_latency_ms"],
+            "p90_ms": summary["p90_warm_latency_ms"],
+            "p95_ms": summary["p95_warm_latency_ms"],
+            "p99_ms": summary["p99_warm_latency_ms"],
+            "retrieval_mean_ms": summary["mean_retrieval_ms"],
+            "rerank_mean_ms": summary["mean_rerank_ms"],
+        })
+        print(
+            f"  P@1={summary['precision_at_1']:.2%} | Hit@5={summary['hit_rate_at_5']:.2%} | "
+            f"MRR@10={summary['mrr_at_10_primary']:.4f} | nDCG@5={summary['ndcg_at_5_primary']:.4f} | "
+            f"P50={summary['p50_warm_latency_ms']}ms | P95={summary['p95_warm_latency_ms']}ms"
+        )
+
+    df_summary = pd.DataFrame(summary_results)
+    df_per_query = pd.DataFrame(all_per_query_rows)
+    df_latency = pd.DataFrame(latency_summary)
+
+    df_summary.to_csv(cfg_meta["summary_csv"], index=False)
+    df_per_query.to_csv(cfg_meta["per_query_csv"], index=False)
+    df_latency.to_csv(cfg_meta["latency_csv"], index=False)
+
+    # Confidence intervals & significance tests
+    ans_df = df_per_query[~df_per_query["is_unanswerable"]]
+    ci_report: Dict[str, Any] = {
+        "scale": args.scale,
+        "hardware_platform": platform.platform(),
+        "models": {
+            "embedding": settings.EMBEDDING_MODEL,
+            "embedding_dim": settings.EMBEDDING_DIM,
+            "reranker": settings.RERANKER_MODEL,
+            "rrf_k": settings.RRF_K,
+            "candidate_pool": 20,
+        },
+        "confidence_intervals_95": {},
+        "paired_comparisons": {},
+    }
+    n_ans = len(answerables)
+    for cfg in configs:
+        sub = ans_df[ans_df["config_id"] == cfg["id"]]
+        p1_hits = int(sub["p_at_1"].sum())
+        h5_hits = int(sub["hit_at_5"].sum())
+        ci_report["confidence_intervals_95"][cfg["id"]] = {
+            "p_at_1_wilson_ci": wilson_ci(p1_hits, n_ans),
+            "hit_at_5_wilson_ci": wilson_ci(h5_hits, n_ans),
+            "mrr_at_10_bootstrap_ci": bootstrap_mean_ci(sub["mrr_at_10_primary"].to_numpy()),
+            "ndcg_at_5_bootstrap_ci": bootstrap_mean_ci(sub["ndcg_at_5_primary"].to_numpy()),
+        }
+
+    e_sub = ans_df[ans_df["config_id"] == "config_e"].sort_values("query_id")
+    for comp_id, comp_label in [("config_a", "BM25"), ("config_b", "Dense"), ("config_d", "Hybrid_RRF")]:
+        c_sub = ans_df[ans_df["config_id"] == comp_id].sort_values("query_id")
+        ci_report["paired_comparisons"][f"config_e_vs_{comp_id}"] = {
+            "comparator": comp_label,
+            "p_at_1_mcnemar": exact_mcnemar_pvalue(e_sub["p_at_1"].to_numpy(), c_sub["p_at_1"].to_numpy()),
+            "hit_at_5_mcnemar": exact_mcnemar_pvalue(e_sub["hit_at_5"].to_numpy(), c_sub["hit_at_5"].to_numpy()),
+            "mrr_at_10_wilcoxon_p": round(safe_wilcoxon_pvalue(e_sub["mrr_at_10_primary"].to_numpy(), c_sub["mrr_at_10_primary"].to_numpy()), 6),
+            "ndcg_at_5_wilcoxon_p": round(safe_wilcoxon_pvalue(e_sub["ndcg_at_5_primary"].to_numpy(), c_sub["ndcg_at_5_primary"].to_numpy()), 6),
+        }
+
+    # Separate Unanswerable Abstention Evaluation on Config E
+    e_all = df_per_query[df_per_query["config_id"] == "config_e"]
+    e_ans_scores = e_all[~e_all["is_unanswerable"]]["top1_score"].to_numpy()
+    e_unans_scores = e_all[e_all["is_unanswerable"]]["top1_score"].to_numpy()
+
+    mw_stat, mw_p = stats.mannwhitneyu(e_ans_scores, e_unans_scores, alternative="greater")
+    ci_report["unanswerable_score_separation"] = {
+        "answerable_top1_mean": round(float(np.mean(e_ans_scores)), 4),
+        "answerable_top1_median": round(float(np.median(e_ans_scores)), 4),
+        "unanswerable_top1_mean": round(float(np.mean(e_unans_scores)), 4),
+        "unanswerable_top1_median": round(float(np.median(e_unans_scores)), 4),
+        "mann_whitney_u_p": round(float(mw_p), 6),
+    }
+
+    abstention_rows = []
+    for thr in [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8]:
+        tn = int(np.sum(e_unans_scores < thr))
+        fp = int(np.sum(e_unans_scores >= thr))
+        tp = int(np.sum(e_ans_scores >= thr))
+        fn = int(np.sum(e_ans_scores < thr))
+        abstention_rate = tn / max(1, len(e_unans_scores))
+        false_refusal_rate = fn / max(1, len(e_ans_scores))
+        balanced_acc = 0.5 * (abstention_rate + (tp / max(1, len(e_ans_scores))))
+        abstention_rows.append({
+            "score_threshold": thr,
+            "correct_abstentions": tn,
+            "total_unanswerable": len(e_unans_scores),
+            "abstention_rate": round(abstention_rate, 4),
+            "unsupported_pass_rate": round(fp / max(1, len(e_unans_scores)), 4),
+            "false_refusals_on_answerables": fn,
+            "false_refusal_rate": round(false_refusal_rate, 4),
+            "balanced_answerability_accuracy": round(balanced_acc, 4),
         })
 
-        print(f"Results for {cfg['name']}:")
-        print(f"  Hit@5: {mean_hit5*100:.1f}% | Hit@10: {mean_hit10*100:.1f}%")
-        print(f"  P@1: {mean_p1*100:.1f}% | P@5: {mean_p5*100:.1f}% | P@10: {mean_p10*100:.1f}%")
-        print(f"  Recall@5: {mean_r5*100:.1f}% | Recall@10: {mean_r10*100:.1f}% | Recall@20: {mean_r20*100:.1f}%")
-        print(f"  MRR@10 (Primary): {mean_mrr10_pri:.4f} | NDCG@10: {mean_ndcg10_pri:.4f} | MAP@10: {mean_map10_pri:.4f}")
-        print(f"  MRR@10 (Answer-Bearing): {mean_mrr10_ans:.4f} | NDCG@10 (Answer-Bearing): {mean_ndcg10_ans:.4f}")
-        print(f"  Latency: Cold {cold_start_ms:.1f}ms | Warm Mean {mean_warm_ms:.2f}ms | P50 {p50_warm_ms:.2f}ms | P95 {p95_warm_ms:.2f}ms")
+    pd.DataFrame(abstention_rows).to_csv(cfg_meta["abstention_csv"], index=False)
+    with open(cfg_meta["stats_json"], "w", encoding="utf-8") as f:
+        json.dump(ci_report, f, indent=2)
 
-    # 5. Save Benchmark Summary CSV
-    df_summary = pd.DataFrame(summary_results)
-    df_summary.to_csv(BENCHMARK_CSV_PATH, index=False)
-    print(f"\n[SAVE] Saved retrieval benchmark summary to {BENCHMARK_CSV_PATH}")
-
-    # 6. Save Per-Query Metrics CSV
-    df_per_query = pd.DataFrame(all_per_query_rows)
-    df_per_query.to_csv(PER_QUERY_CSV_PATH, index=False)
-    print(f"[SAVE] Saved {len(all_per_query_rows)} per-query evaluations to {PER_QUERY_CSV_PATH}")
-
-    # 7. Save Latency & Scalability CSV
-    df_latency = pd.DataFrame(latency_summary)
-    df_latency.to_csv(LATENCY_CSV_PATH, index=False)
-    print(f"[SAVE] Saved latency distribution report to {LATENCY_CSV_PATH}")
-
-    print("\n" + "=" * 80)
-    print("SMALL-SCALE RETRIEVAL BENCHMARK COMPLETED SUCCESSFULLY!")
-    print("=" * 80)
+    print(f"\n[SAVED] {cfg_meta['summary_csv']}")
+    print(f"[SAVED] {cfg_meta['stats_json']}")
+    print(f"[SAVED] {cfg_meta['abstention_csv']}")
 
 
 if __name__ == "__main__":

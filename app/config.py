@@ -1,6 +1,5 @@
 """Application configuration management with Pydantic Settings."""
 
-import os
 import logging
 from pathlib import Path
 from typing import Optional, Literal, Dict, Any
@@ -36,20 +35,28 @@ class Settings(BaseSettings):
     CHUNK_SIZE: int = Field(default=800, ge=100, le=4000)
     CHUNK_OVERLAP: int = Field(default=150, ge=0, le=1000)
 
-    # Retrieval Configuration
+    # Retrieval & Reranking Configuration
     TOP_K: int = Field(default=4, ge=1, le=20)
+    RETRIEVAL_CANDIDATE_POOL: int = Field(default=20, ge=4, le=100)
+    RRF_K: int = Field(default=60, ge=1, le=1000)
     SIMILARITY_SCORE_THRESHOLD: float = Field(default=0.2, ge=0.0, le=1.0)
+    RERANKER_PROVIDER: Literal["cross-encoder", "heuristic", "none"] = "cross-encoder"
+    RERANKER_MODEL: str = "cross-encoder/ms-marco-TinyBERT-L-2-v2"
+    STRICT_MODEL_LOADING: bool = True
 
     # LLM Configuration
     LLM_PROVIDER: Literal["mock", "openai"] = "mock"
     LLM_MODEL: str = "mock-rag-model"
     LLM_TEMPERATURE: float = Field(default=0.0, ge=0.0, le=1.0)
     LLM_MAX_TOKENS: int = Field(default=1024, ge=64, le=4096)
+    LLM_REQUEST_TIMEOUT_S: float = Field(default=30.0, ge=1.0, le=300.0)
+    LLM_MAX_RETRIES: int = Field(default=2, ge=0, le=5)
     OPENAI_API_KEY: Optional[str] = None
 
-    # Embedding Configuration
-    EMBEDDING_PROVIDER: Literal["mock", "openai"] = "mock"
-    EMBEDDING_MODEL: str = "mock-embeddings"
+    # Embedding Configuration (unified learned MiniLM default)
+    EMBEDDING_PROVIDER: Literal["sentence-transformers", "openai", "mock"] = "sentence-transformers"
+    EMBEDDING_MODEL: str = "sentence-transformers/all-MiniLM-L6-v2"
+    EMBEDDING_DIM: int = Field(default=384, ge=32, le=4096)
 
     # Observability - LangSmith
     LANGCHAIN_TRACING_V2: bool = False
@@ -75,7 +82,7 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_provider_keys(self) -> "Settings":
-        """Verify API keys for paid/external providers while keeping mock providers keyless."""
+        """Verify API keys for paid/external providers while keeping local/mock providers keyless."""
         if self.LLM_PROVIDER == "openai" and not self.OPENAI_API_KEY:
             raise ValueError(
                 "OPENAI_API_KEY environment variable is required when LLM_PROVIDER is set to 'openai'. "
@@ -84,7 +91,7 @@ class Settings(BaseSettings):
         if self.EMBEDDING_PROVIDER == "openai" and not self.OPENAI_API_KEY:
             raise ValueError(
                 "OPENAI_API_KEY environment variable is required when EMBEDDING_PROVIDER is set to 'openai'. "
-                "Set OPENAI_API_KEY in your .env file or choose EMBEDDING_PROVIDER='mock'."
+                "Set OPENAI_API_KEY in your .env file or choose EMBEDDING_PROVIDER='sentence-transformers'."
             )
         if self.LANGCHAIN_TRACING_V2 and not self.LANGCHAIN_API_KEY:
             logger.warning(
@@ -108,6 +115,13 @@ class Settings(BaseSettings):
             "llm_model": self.LLM_MODEL,
             "embedding_provider": self.EMBEDDING_PROVIDER,
             "embedding_model": self.EMBEDDING_MODEL,
+            "embedding_dim": self.EMBEDDING_DIM,
+            "reranker_provider": self.RERANKER_PROVIDER,
+            "reranker_model": self.RERANKER_MODEL,
+            "rrf_k": self.RRF_K,
+            "retrieval_candidate_pool": self.RETRIEVAL_CANDIDATE_POOL,
+            "similarity_score_threshold": self.SIMILARITY_SCORE_THRESHOLD,
+            "strict_model_loading": self.STRICT_MODEL_LOADING,
             "chunk_size": self.CHUNK_SIZE,
             "chunk_overlap": self.CHUNK_OVERLAP,
             "top_k": self.TOP_K,

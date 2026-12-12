@@ -29,12 +29,19 @@ dependencies = [
     "python-dotenv>=1.0.1",
     "tiktoken>=0.7.0",
     "langsmith>=0.1.30",
+    "rank_bm25>=0.2.2",
+    "sentence-transformers>=3.0.0",
+    "numpy>=1.26.0",
 ]
 
 [project.optional-dependencies]
 dev = [
     "pytest>=8.1.0",
     "pytest-asyncio>=0.23.0",
+]
+benchmark = [
+    "pandas>=2.2.0",
+    "scipy>=1.12.0",
 ]
 telemetry = [
     "arize-phoenix>=4.0.0",

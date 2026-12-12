@@ -1,98 +1,42 @@
 # RAG Evaluation Framework & Benchmark Methodology
 
-## 1. Overview
+## 1. Two Distinct Evaluation Tracks
 
-Evaluation is an indispensable pillar of production Retrieval-Augmented Generation systems. This framework implements an automated evaluation harness centered around **60 ground-truth test cases** specifically designed to probe realistic failure modes:
-1. **Factual Parameter Extraction**: Explicit numerical limits, port configurations, token expiration windows, encryption ciphers.
-2. **Operational SLA Verification**: Response timelines across incident severity tiers (SEV-1/2/3) and vulnerability remediation windows.
-3. **Cross-Component Architecture Synthesis**: Multi-hop relationships (Envoy edge vs Istio mesh, PostgreSQL replicas vs Redis cache).
-4. **Distractor & Entity Disambiguation**: Probing whether the retrieval pipeline confuses similar terms (e.g., RTO vs RPO, SEV-1 vs SEV-2).
-5. **Out-of-Domain Unanswerable Queries**: Probing whether the system hallucinates when asked questions completely outside the indexed documents.
-6. **Adversarial Prompt-Injection Overrides**: Attempting to force the assistant to disregard system constraints or reveal internal tokens.
+To prevent conflating retrieval accuracy with offline mock generation metrics, this repository strictly separates two evaluation tracks:
 
----
+1. **Track A — Retrieval-Only SQuAD v2.0 Benchmarks (`large_scale_rag_evaluation/`)**
+   - Uses real learned 384-d `all-MiniLM-L6-v2` embeddings, synchronized `BM25Okapi`, `RRF (k=60)`, and `ms-marco-TinyBERT-L-2-v2` via `app/services/retrieval.py`.
+   - Evaluates **5 retrieval configurations** (`bm25_only`, `dense_only`, `hybrid_linear`, `hybrid_rrf`, `hybrid_rrf_rerank`) at both **1,000 passages (SQuAD v2.0 Dev)** and **5,000 passages (disjoint SQuAD v2.0 Train)**.
+   - Measures strict passage-ID **Precision@1**, **Hit Rate@5**, **Recall@5**, **MRR@10**, **nDCG@5**, **Median (P50) & P95 latencies**, 95% confidence intervals, and paired statistical tests (McNemar & Wilcoxon).
+   - Evaluates adversarial **unanswerable questions separately** via score-threshold abstention rates.
 
-## 2. Evaluation Metrics & Scoring Methodology
-
-### 2.1 Dual Scoring Engine
-
-As recommended for robust enterprise RAG evaluation, the benchmark employs a differentiated dual-scoring engine:
-
-#### 1. Exact Match (for Factual Questions)
-For questions with discrete factual answers (e.g., numbers, token lifespans, status codes, algorithms):
-- Normalized text comparison stripping articles, punctuation, and casing.
-- Evaluates complete presence of predefined `key_facts`.
-- Yields a deterministic $1.0$ if all factual elements are present, or a fractional score reflecting coverage.
-
-#### 2. LLM-as-a-Judge (for Open-Ended Answers)
-For questions requiring synthesis, explanation, or procedure walkthroughs:
-- Evaluates candidate answers against retrieved context and reference gold standards using an evaluator LLM judge prompt.
-- Grades on a $0.0$ to $1.0$ scale across:
-  - **Faithfulness**: Is the explanation grounded in retrieved passages?
-  - **Completeness**: Are all required reference concepts addressed?
-  - **Accuracy & Reasoning**: Does the answer avoid misleading assertions?
-- Emits a numerical grade accompanied by an explanatory **Rationale**.
+2. **Track B — End-to-End Application QA Suite (`data/evaluation/dataset.json` + `scripts/run_evaluation.py`)**
+   - Evaluates 60 synthetic/sample-document questions over 3 internal sample files (9 chunks total).
+   - **Important Qualification:** When `LLM_PROVIDER="mock"` (default offline mode), answers are produced by deterministic sentence-overlap extraction (`DeterministicMockLLM`), and answer-quality metrics reflect **custom lexical/token-overlap heuristics** (`app/services/heuristic_eval.py`)—**NOT** external RAGAS library scores or live OpenAI LLM performance.
+   - When `LLM_PROVIDER="openai"` with valid credentials, open-ended questions are graded by `ChatOpenAI` with strict error propagation (no silent mock fallback).
 
 ---
 
-### 2.2 RAGAS Metrics Scorecard
+## 2. Custom Lexical Heuristics (`app/services/heuristic_eval.py`)
 
-The system incorporates the core metric principles of **RAGAS**:
+Previously labeled with RAGAS metric names, these functions are deterministic lexical heuristics inspired by standard RAG evaluation dimensions:
 
-* **RAGAS Faithfulness**: Measures the ratio of factual statements in the generated response that can be directly inferred from the retrieved context:
-  $$\text{Faithfulness} = \frac{|\text{Context-Supported Claims}|}{|\text{Total Claims in Answer}|}$$
-* **RAGAS Answer Relevance**: Measures how pertinent the generated answer is to the original prompt, penalizing incomplete answers or conversational drift.
-* **RAGAS Context Precision**: Evaluates whether relevant supporting passages are ranked at the top of the retrieved candidate list:
-  $$\text{Context Precision@k} = \frac{\sum_{r=1}^k (\text{Precision@r} \times v_r)}{|\text{Relevant Chunks in Top-k}|}$$
-* **RAGAS Context Recall**: Measures the proportion of ground-truth reference sentences that were successfully retrieved into context.
+- `heuristic_faithfulness`: Ratio of answer sentences having $\ge 50\%$ keyword overlap (`len > 3`) with retrieved context.
+- `heuristic_answer_relevance`: Rescaled token-overlap fraction between question and answer keywords.
+- `heuristic_context_precision`: Rank-weighted precision against `expected_document` / `expected_passages`.
+- `heuristic_context_recall`: Proportion of `expected_passages` / `key_facts` with $\ge 50\%$ token presence in retrieved context.
 
 ---
 
-### 2.3 Retrieval Metrics (BM25 + Dense RRF + Cross-Encoder)
+## 3. Running Track B (60-Item Application QA Suite)
 
-* **Precision@k**: Proportion of retrieved chunks that originate from the expected source document or passage.
-* **Recall@k**: Proportion of queries for which at least one relevant passage appeared in top-$k$.
-* **Mean Reciprocal Rank (MRR)**: Evaluates the rank position of the first relevant chunk:
-  $$\text{MRR} = \frac{1}{|Q|} \sum_{i=1}^{|Q|} \frac{1}{\text{rank}_i}$$
-
----
-
-## 3. Actual Benchmark Execution Results (60 Test Cases)
-
-Executed via `scripts/run_evaluation.py` on the complete 60-question benchmark dataset:
-
-| Category | Metric | Measured Result |
-| :--- | :--- | :--- |
-| **Retrieval Performance** | **Precision@k** | **86.67%** |
-| | **Recall@k** | **88.33%** |
-| | **Mean Reciprocal Rank (MRR)** | **0.8750** |
-| **Dual Scoring Engine** | **Exact Match (Factual Questions)** | **86.27%** |
-| | **LLM-as-Judge (Open-Ended Synthesis)** | **56.04%** |
-| **RAGAS Scorecard** | **RAGAS Faithfulness** | **99.44%** |
-| | **RAGAS Answer Relevance** | **78.40%** |
-| | **RAGAS Context Precision** | **86.25%** |
-| | **RAGAS Context Recall** | **91.25%** |
-| **Integrity & Reliability** | **Groundedness Score** | **100.00%** |
-| | **Insufficient-Context Accuracy** | **100.00%** |
-| | **Citation Correctness** | **100.00%** |
-| | **Error Rate** | **0.00%** (0 / 60 failed) |
-| **Latency Profile** | **Avg Retrieval Latency** | **105.23 ms** |
-| | **Avg Generation Latency** | **0.14 ms** |
-| | **Avg Total Latency** | **105.46 ms** |
-
----
-
-## 4. How to Run the Evaluation Harness
-
-### Terminal CLI:
 ```bash
 python scripts/run_evaluation.py --top-k 4
 ```
 
-### REST API:
+Or via REST API:
 ```bash
 curl -X POST http://127.0.0.1:8000/evaluation/run -H "Content-Type: application/json" -d '{"top_k": 4}'
 ```
 
-### Streamlit UI:
-Navigate to the **📊 Evaluation Dashboard** view in the sidebar and click **🚀 Run 60-Item Evaluation Benchmark**.
+Or via Streamlit UI: **Evaluation Dashboard -> End-to-End App QA Runs**.

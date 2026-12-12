@@ -1,8 +1,8 @@
-"""Retrieval service supporting Dense, BM25 Hybrid Fusion, and Cross-Encoder Re-ranking."""
+"""Unified Retrieval Service supporting BM25, Dense, Linear Hybrid, RRF Hybrid, and Cross-Encoder Re-ranking."""
 
 import time
 import logging
-from typing import List, Tuple, Optional, Dict, Any
+from typing import List, Tuple, Optional, Dict, Any, Literal
 from langchain_core.documents import Document
 
 from app.config import get_settings
@@ -11,12 +11,139 @@ from app.models.schemas import (
     RetrievalStrategyResult,
     RetrievalComparisonResponse,
 )
-from app.services.vector_store import get_vector_store_manager
-from app.services.hybrid_retrieval import hybrid_search, get_bm25_manager
+from app.services.vector_store import VectorStoreManager, get_vector_store_manager
+from app.services.hybrid_retrieval import (
+    BM25Manager,
+    get_bm25_manager,
+    hybrid_search,
+    linear_hybrid_search,
+)
 from app.services.reranker import get_reranker
 from app.services.telemetry import trace_span
 
 logger = logging.getLogger("rag_system.retrieval")
+
+RetrievalStrategyName = Literal[
+    "bm25_only",
+    "dense_only",
+    "hybrid_linear",
+    "hybrid_rrf",
+    "hybrid_rrf_rerank",
+]
+
+
+def _doc_to_chunk(doc: Document, score: float) -> RetrievedChunk:
+    meta = doc.metadata or {}
+    cid = meta.get("chunk_id") or meta.get("passage_id") or "unknown"
+    return RetrievedChunk(
+        chunk_id=cid,
+        document_id=meta.get("document_id") or meta.get("article_title") or "unknown",
+        filename=meta.get("filename") or meta.get("article_title") or "unknown",
+        chunk_index=int(meta.get("chunk_index", 0)),
+        content=doc.page_content,
+        score=round(float(score), 4),
+    )
+
+
+def retrieve_with_breakdown(
+    question: str,
+    top_k: Optional[int] = None,
+    score_threshold: Optional[float] = None,
+    use_hybrid: bool = True,
+    use_reranker: bool = True,
+    strategy: Optional[RetrievalStrategyName] = None,
+    candidate_pool: Optional[int] = None,
+    store: Optional[VectorStoreManager] = None,
+    bm25_mgr: Optional[BM25Manager] = None,
+) -> Tuple[List[RetrievedChunk], Dict[str, Any]]:
+    """Execute unified retrieval with exact stage-level timing breakdown."""
+    settings = get_settings()
+    k = top_k if top_k is not None else settings.TOP_K
+    threshold = score_threshold if score_threshold is not None else settings.SIMILARITY_SCORE_THRESHOLD
+    pool = candidate_pool if candidate_pool is not None else max(k * 2, settings.RETRIEVAL_CANDIDATE_POOL)
+
+    if strategy is None:
+        if use_hybrid and use_reranker:
+            active_strategy: RetrievalStrategyName = "hybrid_rrf_rerank"
+        elif use_hybrid:
+            active_strategy = "hybrid_rrf"
+        elif use_reranker:
+            active_strategy = "dense_only"
+        else:
+            active_strategy = "dense_only"
+    else:
+        active_strategy = strategy
+
+    active_store = store or get_vector_store_manager()
+    active_bm25 = bm25_mgr or get_bm25_manager()
+
+    t_start = time.perf_counter()
+    rerank_ms = 0.0
+
+    with trace_span(
+        "retrieval.pipeline",
+        {"question": question[:100], "top_k": k, "strategy": active_strategy},
+    ):
+        t_ret0 = time.perf_counter()
+        raw_candidates: List[RetrievedChunk] = []
+
+        if active_strategy == "bm25_only":
+            bm25_raw = active_bm25.search(query=question, top_k=pool)
+            raw_candidates = [_doc_to_chunk(doc, score) for doc, score in bm25_raw]
+
+        elif active_strategy == "dense_only":
+            dense_raw = active_store.similarity_search_with_score(query=question, top_k=pool)
+            raw_candidates = [_doc_to_chunk(doc, score) for doc, score in dense_raw]
+
+        elif active_strategy == "hybrid_linear":
+            lin_raw = linear_hybrid_search(
+                query=question,
+                top_k=pool,
+                candidate_pool=pool,
+                store=active_store,
+                bm25_mgr=active_bm25,
+            )
+            raw_candidates = [_doc_to_chunk(item["document"], item["normalized_score"]) for item in lin_raw]
+
+        elif active_strategy in ("hybrid_rrf", "hybrid_rrf_rerank"):
+            rrf_raw = hybrid_search(
+                query=question,
+                top_k=pool,
+                rrf_k=settings.RRF_K,
+                candidate_pool=pool,
+                store=active_store,
+                bm25_mgr=active_bm25,
+            )
+            raw_candidates = [_doc_to_chunk(item["document"], item["normalized_rrf_score"]) for item in rrf_raw]
+
+        retrieval_stage_ms = (time.perf_counter() - t_ret0) * 1000.0
+
+        # Second-stage Cross-Encoder reranking when enabled for this strategy
+        if (active_strategy == "hybrid_rrf_rerank" or (strategy is None and use_reranker)) and raw_candidates:
+            t_rerank0 = time.perf_counter()
+            reranker = get_reranker()
+            reranked_chunks = reranker.rerank(query=question, candidates=raw_candidates, top_k=k)
+            rerank_ms = (time.perf_counter() - t_rerank0) * 1000.0
+        else:
+            raw_candidates.sort(key=lambda x: x.score, reverse=True)
+            reranked_chunks = raw_candidates[:k]
+
+        final_chunks = [c for c in reranked_chunks if c.score >= threshold]
+        total_ms = (time.perf_counter() - t_start) * 1000.0
+
+        breakdown = {
+            "strategy": active_strategy,
+            "retrieval_stage_ms": round(retrieval_stage_ms, 2),
+            "rerank_ms": round(rerank_ms, 2),
+            "total_ms": round(total_ms, 2),
+            "candidate_pool_count": len(raw_candidates),
+            "returned_count": len(final_chunks),
+        }
+        logger.info(
+            f"Retrieval ({active_strategy}) complete: {len(final_chunks)}/{len(raw_candidates)} chunks "
+            f"passed threshold {threshold} in {total_ms:.2f}ms (rerank: {rerank_ms:.2f}ms)"
+        )
+        return final_chunks, breakdown
 
 
 def retrieve_relevant_chunks(
@@ -25,162 +152,47 @@ def retrieve_relevant_chunks(
     score_threshold: Optional[float] = None,
     use_hybrid: bool = True,
     use_reranker: bool = True,
+    strategy: Optional[RetrievalStrategyName] = None,
+    store: Optional[VectorStoreManager] = None,
+    bm25_mgr: Optional[BM25Manager] = None,
 ) -> Tuple[List[RetrievedChunk], float]:
-    """Retrieve relevant chunks using dense/hybrid search and cross-encoder re-ranking.
-
-    Returns:
-        Tuple of (list of RetrievedChunk objects, retrieval duration in ms)
-    """
-    settings = get_settings()
-    k = top_k if top_k is not None else settings.TOP_K
-    threshold = (
-        score_threshold
-        if score_threshold is not None
-        else settings.SIMILARITY_SCORE_THRESHOLD
+    """Retrieve relevant chunks using the unified retrieval pipeline."""
+    chunks, breakdown = retrieve_with_breakdown(
+        question=question,
+        top_k=top_k,
+        score_threshold=score_threshold,
+        use_hybrid=use_hybrid,
+        use_reranker=use_reranker,
+        strategy=strategy,
+        store=store,
+        bm25_mgr=bm25_mgr,
     )
-
-    t0 = time.perf_counter()
-    with trace_span(
-        "retrieval.pipeline",
-        {"question": question[:100], "top_k": k, "hybrid": use_hybrid, "rerank": use_reranker},
-    ):
-        raw_candidates: List[RetrievedChunk] = []
-
-        if use_hybrid:
-            # Multi-stage Stage 1: Hybrid BM25 + Dense RRF Search
-            hybrid_results = hybrid_search(query=question, top_k=max(k * 2, 8))
-            for item in hybrid_results:
-                doc = item["document"]
-                raw_candidates.append(
-                    RetrievedChunk(
-                        chunk_id=doc.metadata.get("chunk_id", "unknown"),
-                        document_id=doc.metadata.get("document_id", "unknown"),
-                        filename=doc.metadata.get("filename", "unknown"),
-                        chunk_index=int(doc.metadata.get("chunk_index", 0)),
-                        content=doc.page_content,
-                        score=item["normalized_rrf_score"],
-                    )
-                )
-
-        if not raw_candidates:
-            # Fallback / Pure Dense Search
-            store = get_vector_store_manager()
-            dense_results = store.similarity_search_with_score(query=question, top_k=max(k * 2, 8))
-            for doc, score in dense_results:
-                raw_candidates.append(
-                    RetrievedChunk(
-                        chunk_id=doc.metadata.get("chunk_id", "unknown"),
-                        document_id=doc.metadata.get("document_id", "unknown"),
-                        filename=doc.metadata.get("filename", "unknown"),
-                        chunk_index=int(doc.metadata.get("chunk_index", 0)),
-                        content=doc.page_content,
-                        score=round(score, 4),
-                    )
-                )
-
-        # Multi-stage Stage 2: Cross-Encoder Re-ranking
-        if use_reranker and raw_candidates:
-            reranker = get_reranker()
-            reranked_chunks = reranker.rerank(query=question, candidates=raw_candidates, top_k=k)
-        else:
-            raw_candidates.sort(key=lambda x: x.score, reverse=True)
-            reranked_chunks = raw_candidates[:k]
-
-        # Stage 3: Score threshold filtering
-        final_chunks = [c for c in reranked_chunks if c.score >= threshold]
-
-        elapsed_ms = (time.perf_counter() - t0) * 1000.0
-        logger.info(
-            f"Retrieval complete: {len(final_chunks)}/{len(raw_candidates)} chunks passed threshold {threshold} "
-            f"in {elapsed_ms:.2f}ms"
-        )
-        return final_chunks, round(elapsed_ms, 2)
+    return chunks, breakdown["total_ms"]
 
 
 def compare_retrieval_strategies(
     query: str,
     top_k: int = 4,
+    store: Optional[VectorStoreManager] = None,
+    bm25_mgr: Optional[BM25Manager] = None,
 ) -> RetrievalComparisonResponse:
-    """Execute all 4 retrieval strategies side-by-side for a single query.
-
-    Strategies evaluated:
-    1. BM25 Lexical Retrieval (Okapi BM25 on tokenized corpus)
-    2. Dense Vector Retrieval (Cosine similarity in ChromaDB)
-    3. Hybrid Retrieval (BM25 + Dense RRF fusion, k=60)
-    4. Full Pipeline (Hybrid RRF + Cross-Encoder neural reranker)
-    """
+    """Execute retrieval strategies side-by-side for a single query via the unified pipeline."""
     settings = get_settings()
     k = top_k if top_k is not None else settings.TOP_K
 
-    # 1. BM25 Lexical Search alone
-    t0 = time.perf_counter()
-    bm25_mgr = get_bm25_manager()
-    bm25_raw = bm25_mgr.search(query=query, top_k=k)
-    bm25_ms = round((time.perf_counter() - t0) * 1000.0, 2)
-
-    bm25_chunks: List[RetrievedChunk] = []
-    for doc, score in bm25_raw:
-        bm25_chunks.append(
-            RetrievedChunk(
-                chunk_id=doc.metadata.get("chunk_id", "unknown"),
-                document_id=doc.metadata.get("document_id", "unknown"),
-                filename=doc.metadata.get("filename", "unknown"),
-                chunk_index=int(doc.metadata.get("chunk_index", 0)),
-                content=doc.page_content,
-                score=round(float(score), 4),
-            )
-        )
-
-    # 2. Dense Vector Search alone
-    t0 = time.perf_counter()
-    store = get_vector_store_manager()
-    dense_raw = store.similarity_search_with_score(query=query, top_k=k)
-    dense_ms = round((time.perf_counter() - t0) * 1000.0, 2)
-
-    dense_chunks: List[RetrievedChunk] = []
-    for doc, score in dense_raw:
-        dense_chunks.append(
-            RetrievedChunk(
-                chunk_id=doc.metadata.get("chunk_id", "unknown"),
-                document_id=doc.metadata.get("document_id", "unknown"),
-                filename=doc.metadata.get("filename", "unknown"),
-                chunk_index=int(doc.metadata.get("chunk_index", 0)),
-                content=doc.page_content,
-                score=round(float(score), 4),
-            )
-        )
-
-    # 3. Hybrid RRF Search alone (no cross-encoder)
-    t0 = time.perf_counter()
-    hybrid_raw = hybrid_search(query=query, top_k=k)
-    hybrid_ms = round((time.perf_counter() - t0) * 1000.0, 2)
-
-    hybrid_chunks: List[RetrievedChunk] = []
-    for item in hybrid_raw:
-        doc = item["document"]
-        hybrid_chunks.append(
-            RetrievedChunk(
-                chunk_id=doc.metadata.get("chunk_id", "unknown"),
-                document_id=doc.metadata.get("document_id", "unknown"),
-                filename=doc.metadata.get("filename", "unknown"),
-                chunk_index=int(doc.metadata.get("chunk_index", 0)),
-                content=doc.page_content,
-                score=round(float(item["normalized_rrf_score"]), 4),
-            )
-        )
-
-    # 4. Full Pipeline (Hybrid + Cross-Encoder Reranking)
-    t0 = time.perf_counter()
-    reranked_chunks, _ = retrieve_relevant_chunks(
-        question=query,
-        top_k=k,
-        score_threshold=0.0,  # return all top_k for comparison
-        use_hybrid=True,
-        use_reranker=True,
+    bm25_chunks, bm25_meta = retrieve_with_breakdown(
+        question=query, top_k=k, score_threshold=0.0, strategy="bm25_only", store=store, bm25_mgr=bm25_mgr
     )
-    reranked_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+    dense_chunks, dense_meta = retrieve_with_breakdown(
+        question=query, top_k=k, score_threshold=0.0, strategy="dense_only", store=store, bm25_mgr=bm25_mgr
+    )
+    hybrid_chunks, hybrid_meta = retrieve_with_breakdown(
+        question=query, top_k=k, score_threshold=0.0, strategy="hybrid_rrf", store=store, bm25_mgr=bm25_mgr
+    )
+    reranked_chunks, rerank_meta = retrieve_with_breakdown(
+        question=query, top_k=k, score_threshold=0.0, strategy="hybrid_rrf_rerank", store=store, bm25_mgr=bm25_mgr
+    )
 
-    # Rank Shift Analysis (comparing Hybrid rank vs Reranked rank)
     hybrid_rank_map = {c.chunk_id: idx + 1 for idx, c in enumerate(hybrid_chunks)}
     rank_shifts = []
     for new_rank, c in enumerate(reranked_chunks, 1):
@@ -194,7 +206,6 @@ def compare_retrieval_strategies(
             "shift": (prev_rank - new_rank) if prev_rank else "new_entry",
         })
 
-    # Summary statistics
     bm25_ids = {c.chunk_id for c in bm25_chunks}
     dense_ids = {c.chunk_id for c in dense_chunks}
     lexical_dense_overlap = len(bm25_ids.intersection(dense_ids))
@@ -206,10 +217,10 @@ def compare_retrieval_strategies(
         "lexical_dense_overlap_pct": round(lexical_dense_overlap / max(k, 1) * 100.0, 1),
         "rank_shifts": rank_shifts,
         "latency_comparison_ms": {
-            "bm25": bm25_ms,
-            "dense": dense_ms,
-            "hybrid": hybrid_ms,
-            "reranked": reranked_ms,
+            "bm25": bm25_meta["total_ms"],
+            "dense": dense_meta["total_ms"],
+            "hybrid": hybrid_meta["total_ms"],
+            "reranked": rerank_meta["total_ms"],
         },
         "top_ranked_chunk_by_strategy": {
             "bm25": bm25_chunks[0].chunk_id if bm25_chunks else None,
@@ -222,25 +233,25 @@ def compare_retrieval_strategies(
     strategies = {
         "bm25": RetrievalStrategyResult(
             strategy_name="BM25 Lexical Retrieval",
-            retrieval_ms=bm25_ms,
+            retrieval_ms=bm25_meta["total_ms"],
             total_candidates=len(bm25_chunks),
             chunks=bm25_chunks,
         ),
         "dense": RetrievalStrategyResult(
-            strategy_name="Dense Vector Retrieval",
-            retrieval_ms=dense_ms,
+            strategy_name="Dense Vector Retrieval (MiniLM)",
+            retrieval_ms=dense_meta["total_ms"],
             total_candidates=len(dense_chunks),
             chunks=dense_chunks,
         ),
         "hybrid": RetrievalStrategyResult(
             strategy_name="Hybrid Retrieval (RRF)",
-            retrieval_ms=hybrid_ms,
+            retrieval_ms=hybrid_meta["total_ms"],
             total_candidates=len(hybrid_chunks),
             chunks=hybrid_chunks,
         ),
         "reranked": RetrievalStrategyResult(
             strategy_name="Hybrid + Cross-Encoder Reranking",
-            retrieval_ms=reranked_ms,
+            retrieval_ms=rerank_meta["total_ms"],
             total_candidates=len(reranked_chunks),
             chunks=reranked_chunks,
         ),
@@ -252,4 +263,3 @@ def compare_retrieval_strategies(
         strategies=strategies,
         summary=summary,
     )
-

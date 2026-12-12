@@ -1,7 +1,0 @@
-configuration,top_k,use_hybrid,use_reranker,total_executions,mean_latency_ms,p50_latency_ms,p90_latency_ms,p95_latency_ms,p99_latency_ms,mean_retrieval_ms,mean_generation_ms,measured_component,network_call_included
-1. Pure Dense (K=4),4,False,False,60,5.23,5.11,6.48,6.85,7.19,4.97,0.25,Local Ingestion/Retrieval + TinyBERT Rerank + Mock Extractive LLM,No (Local In-Memory / CPU)
-2. Hybrid BM25+Dense (K=4),4,True,False,60,6.16,6.06,7.11,7.87,8.26,5.89,0.25,Local Ingestion/Retrieval + TinyBERT Rerank + Mock Extractive LLM,No (Local In-Memory / CPU)
-3. Full Pipeline (K=2),2,True,True,60,42.13,33.03,46.28,50.24,52.75,41.77,0.3,Local Ingestion/Retrieval + TinyBERT Rerank + Mock Extractive LLM,No (Local In-Memory / CPU)
-"4. Full Pipeline (K=4, Default)",4,True,True,60,30.26,28.27,33.04,34.38,36.1,29.89,0.32,Local Ingestion/Retrieval + TinyBERT Rerank + Mock Extractive LLM,No (Local In-Memory / CPU)
-5. Full Pipeline (K=8),8,True,True,60,30.86,29.04,37.59,40.6,42.63,30.3,0.51,Local Ingestion/Retrieval + TinyBERT Rerank + Mock Extractive LLM,No (Local In-Memory / CPU)
-4. Full Pipeline (K=4) - Remeasured Audit Run,4,True,True,60,72.69,54.83,60.9,65.18,506.86,71.61,0.71,Local Ingestion/Retrieval + TinyBERT Rerank + Mock Extractive LLM,No (Local In-Memory / CPU)

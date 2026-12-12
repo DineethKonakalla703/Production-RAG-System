@@ -113,6 +113,10 @@ class QueryResponse(BaseModel):
         default_factory=list,
         description="All retrieved chunks that met score thresholds",
     )
+    llm_provider: str = "mock"
+    llm_model: str = "mock-rag-model"
+    embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
+    reranker_model: str = "cross-encoder/ms-marco-TinyBERT-L-2-v2"
     timing: QueryTiming
 
 
@@ -141,17 +145,17 @@ class EvaluationMetrics(BaseModel):
     precision_at_k: float = Field(..., description="Proportion of retrieved chunks that are relevant")
     recall_at_k: float = Field(..., description="Proportion of relevant chunks that were retrieved")
     mrr: float = Field(..., description="Mean Reciprocal Rank of first relevant chunk")
-    # Dual Scoring (Exact Match for Factual, LLM-as-Judge for Open-Ended)
+    # Dual Scoring (Exact Match for Factual, Judge for Open-Ended)
     avg_exact_match: float = Field(default=0.0, description="Exact match / factual accuracy on factual questions")
-    avg_llm_judge_score: float = Field(default=0.0, description="Average LLM-as-Judge score on open-ended questions")
-    # RAGAS metrics
-    ragas_faithfulness: float = Field(default=0.0, description="RAGAS Faithfulness: claims inferred from context")
-    ragas_answer_relevance: float = Field(default=0.0, description="RAGAS Answer Relevance: alignment with query")
-    ragas_context_precision: float = Field(default=0.0, description="RAGAS Context Precision: signal-to-noise ratio")
-    ragas_context_recall: float = Field(default=0.0, description="RAGAS Context Recall: ground truth coverage")
+    avg_open_ended_score: float = Field(default=0.0, description="Average score on open-ended questions (LLM judge when OpenAI active, else lexical heuristic)")
+    # Custom lexical/overlap heuristics (NOT external ragas library)
+    heuristic_faithfulness: float = Field(default=0.0, description="Custom heuristic: ratio of answer sentences with >=50% keyword overlap in retrieved context")
+    heuristic_answer_relevance: float = Field(default=0.0, description="Custom heuristic: lexical overlap between question keywords and answer")
+    heuristic_context_precision: float = Field(default=0.0, description="Custom heuristic: rank-weighted document/passage hit precision")
+    heuristic_context_recall: float = Field(default=0.0, description="Custom heuristic: proportion of reference facts covered in retrieved context")
     # Classical Quality checks
-    groundedness_score: float = Field(..., description="Degree to which answer is supported by context (0-1)")
-    relevance_score: float = Field(..., description="Degree to which answer answers the question (0-1)")
+    groundedness_score: float = Field(..., description="Degree to which answer tokens appear in context (0-1)")
+    relevance_score: float = Field(..., description="Degree to which answer covers expected key facts (0-1)")
     citation_correctness: float = Field(..., description="Proportion of citations pointing to valid retrieved sources")
     insufficient_context_accuracy: float = Field(..., description="Accuracy on out-of-domain questions")
     # Latency and reliability
@@ -174,12 +178,12 @@ class EvaluationSampleResult(BaseModel):
     retrieval_recall: float
     reciprocal_rank: float
     exact_match_score: Optional[float] = None
-    llm_judge_score: Optional[float] = None
+    open_ended_score: Optional[float] = None
     judge_rationale: Optional[str] = None
-    ragas_faithfulness: Optional[float] = None
-    ragas_answer_relevance: Optional[float] = None
-    ragas_context_precision: Optional[float] = None
-    ragas_context_recall: Optional[float] = None
+    heuristic_faithfulness: Optional[float] = None
+    heuristic_answer_relevance: Optional[float] = None
+    heuristic_context_precision: Optional[float] = None
+    heuristic_context_recall: Optional[float] = None
     groundedness: float
     relevance: float
     citation_correct: bool
@@ -194,6 +198,12 @@ class EvaluationRunResult(BaseModel):
     """Full persisted evaluation run result."""
     run_id: str
     timestamp: str
+    llm_provider: str = "mock"
+    llm_model: str = "mock-rag-model"
+    embedding_provider: str = "sentence-transformers"
+    embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
+    reranker_model: str = "cross-encoder/ms-marco-TinyBERT-L-2-v2"
+    evaluation_mode: str = "custom_heuristics_offline"
     total_examples: int
     successful_examples: int
     failed_examples: int

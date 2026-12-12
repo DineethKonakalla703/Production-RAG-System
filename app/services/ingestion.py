@@ -25,12 +25,12 @@ def compute_sha256(content_bytes: bytes) -> str:
 
 
 def sanitize_filename(filename: str) -> str:
-    """Strip directory traversal sequences and unsafe characters from filenames."""
-    # Prevent path traversal attacks like ../../../etc/passwd
-    base_name = Path(filename).name
-    # Strip any null bytes or invalid path characters
+    """Strip Windows/POSIX directory traversal sequences and unsafe characters from filenames."""
+    # Split on both '/' and '\' so Windows paths sanitize identically on Linux/macOS
+    parts = [p for p in filename.replace("\\", "/").split("/") if p]
+    base_name = parts[-1] if parts else ""
     safe_name = "".join(c for c in base_name if c.isalnum() or c in "._- ")
-    if not safe_name:
+    if not safe_name or safe_name in {".", ".."}:
         safe_name = "uploaded_document"
     return safe_name.strip()
 

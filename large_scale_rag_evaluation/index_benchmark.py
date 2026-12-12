@@ -1,95 +1,171 @@
-"""Index Small-Scale Benchmark Corpus (1,000 passages).
+"""Unified Benchmark Corpus Indexing & Resource Profiling.
 
-Performs:
-1. Neural embedding generation via sentence-transformers/all-MiniLM-L6-v2 (dim=384).
-2. ChromaDB indexing into isolated persistent storage at large_scale_rag_evaluation/chroma_db/.
-3. BM25 index construction and serialization.
-4. Comprehensive resource tracking (RAM, CPU, latency, throughput, storage).
-5. Output of ingestion_statistics.csv.
+Uses the application's actual shared services:
+1. app.services.embeddings.get_embeddings_model (all-MiniLM-L6-v2, 384-d)
+2. app.services.vector_store.VectorStoreManager (ChromaDB persistent HNSW cosine space)
+3. app.services.hybrid_retrieval.BM25Manager (synchronized BM25Okapi index)
+
+Supports:
+- --scale small      (1,000 unique passages from SQuAD v2.0 dev)
+- --scale medium_5k  (5,000 unique passages from SQuAD v2.0 train)
 """
 
 import os
 import sys
+import csv
 import time
 import json
-import pickle
+import argparse
+import platform
 import ctypes
-import hashlib
 import numpy as np
 from pathlib import Path
 
-# Offline mode
-os.environ["HF_HUB_OFFLINE"] = "1"
-os.environ["TRANSFORMERS_OFFLINE"] = "1"
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
-from sentence_transformers import SentenceTransformer
-import chromadb
-from rank_bm25 import BM25Okapi
+from app.config import get_settings
+from app.services.embeddings import get_embeddings_model
+from app.services.vector_store import VectorStoreManager
+from app.services.hybrid_retrieval import BM25Manager
 
 BASE_DIR = Path(__file__).resolve().parent
-CORPUS_PATH = BASE_DIR / "corpus_1000.json"
 DATA_DIR = BASE_DIR / "data"
-CHROMA_DIR = BASE_DIR / "chroma_db"
-EMBEDDINGS_CACHE_PATH = DATA_DIR / "embeddings_1000.npy"
-BM25_CACHE_PATH = DATA_DIR / "bm25_1000.pkl"
-STATS_CSV_PATH = BASE_DIR / "ingestion_statistics.csv"
+
+SCALE_CONFIGS = {
+    "small": {
+        "label": "Small (1k)",
+        "corpus_path": BASE_DIR / "corpus_1000.json",
+        "chroma_dir": BASE_DIR / "chroma_db",
+        "collection_name": "squad_small_1000",
+        "embeddings_cache": DATA_DIR / "embeddings_1000.npy",
+        "bm25_cache": DATA_DIR / "bm25_1000.pkl",
+        "stats_csv": BASE_DIR / "ingestion_statistics.csv",
+    },
+    "medium_5k": {
+        "label": "Medium (5k)",
+        "corpus_path": BASE_DIR / "corpus_5000.json",
+        "chroma_dir": BASE_DIR / "chroma_db_5k",
+        "collection_name": "squad_medium_5000",
+        "embeddings_cache": DATA_DIR / "embeddings_5000.npy",
+        "bm25_cache": DATA_DIR / "bm25_5000.pkl",
+        "stats_csv": BASE_DIR / "ingestion_statistics_5k.csv",
+    },
+}
 
 
-class MEMORYSTATUSEX(ctypes.Structure):
-    _fields_ = [
-        ("dwLength", ctypes.c_ulong),
-        ("dwMemoryLoad", ctypes.c_ulong),
-        ("ullTotalPhys", ctypes.c_ulonglong),
-        ("ullAvailPhys", ctypes.c_ulonglong),
-        ("ullTotalPageFile", ctypes.c_ulonglong),
-        ("ullAvailPageFile", ctypes.c_ulonglong),
-        ("ullTotalVirtual", ctypes.c_ulonglong),
-        ("ullAvailVirtual", ctypes.c_ulonglong),
-        ("sullAvailExtendedVirtual", ctypes.c_ulonglong),
-    ]
+def get_memory_stats_mb() -> dict:
+    """Portable cross-platform memory usage helper (Windows, Linux, macOS)."""
+    avail_mb = 0.0
+    rss_mb = 0.0
 
+    if sys.platform == "win32":
+        class MEMORYSTATUSEX(ctypes.Structure):
+            _fields_ = [
+                ("dwLength", ctypes.c_ulong),
+                ("dwMemoryLoad", ctypes.c_ulong),
+                ("ullTotalPhys", ctypes.c_ulonglong),
+                ("ullAvailPhys", ctypes.c_ulonglong),
+                ("ullTotalPageFile", ctypes.c_ulonglong),
+                ("ullAvailPageFile", ctypes.c_ulonglong),
+                ("ullTotalVirtual", ctypes.c_ulonglong),
+                ("ullAvailVirtual", ctypes.c_ulonglong),
+                ("sullAvailExtendedVirtual", ctypes.c_ulonglong),
+            ]
 
-def get_avail_ram_mb() -> float:
-    stat = MEMORYSTATUSEX()
-    stat.dwLength = ctypes.sizeof(MEMORYSTATUSEX)
-    ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(stat))
-    return stat.ullAvailPhys / (1024 * 1024)
+        class PROCESS_MEMORY_COUNTERS(ctypes.Structure):
+            _fields_ = [
+                ("cb", ctypes.c_ulong),
+                ("PageFaultCount", ctypes.c_ulong),
+                ("PeakWorkingSetSize", ctypes.c_size_t),
+                ("WorkingSetSize", ctypes.c_size_t),
+                ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
+                ("QuotaPagedPoolUsage", ctypes.c_size_t),
+                ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+                ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+                ("PagefileUsage", ctypes.c_size_t),
+                ("PeakPagefileUsage", ctypes.c_size_t),
+            ]
+
+        stat = MEMORYSTATUSEX()
+        stat.dwLength = ctypes.sizeof(MEMORYSTATUSEX)
+        ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(stat))
+        avail_mb = stat.ullAvailPhys / (1024 * 1024)
+
+        try:
+            kernel32 = ctypes.windll.kernel32
+            psapi = ctypes.windll.psapi
+            kernel32.GetCurrentProcess.restype = ctypes.c_void_p
+            psapi.GetProcessMemoryInfo.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_ulong]
+            psapi.GetProcessMemoryInfo.restype = ctypes.c_int
+
+            pmc = PROCESS_MEMORY_COUNTERS()
+            pmc.cb = ctypes.sizeof(PROCESS_MEMORY_COUNTERS)
+            handle = kernel32.GetCurrentProcess()
+            if psapi.GetProcessMemoryInfo(handle, ctypes.byref(pmc), pmc.cb):
+                rss_mb = pmc.WorkingSetSize / (1024 * 1024)
+        except Exception:
+            rss_mb = 0.0
+    else:
+        try:
+            import resource
+            ru = resource.getrusage(resource.RUSAGE_SELF)
+            rss_mb = (ru.ru_maxrss / (1024 * 1024)) if sys.platform == "darwin" else (ru.ru_maxrss / 1024.0)
+        except Exception:
+            pass
+        meminfo = Path("/proc/meminfo")
+        if meminfo.exists():
+            for line in meminfo.read_text(encoding="utf-8").splitlines():
+                if line.startswith("MemAvailable:"):
+                    avail_mb = float(line.split()[1]) / 1024.0
+                    break
+
+    return {"available_ram_mb": round(avail_mb, 2), "process_rss_mb": round(rss_mb, 2)}
 
 
 def get_dir_size_mb(path: Path) -> float:
     if not path.exists():
         return 0.0
-    total = 0
-    for p in path.glob("**/*"):
-        if p.is_file():
-            total += p.stat().st_size
+    total = sum(p.stat().st_size for p in path.glob("**/*") if p.is_file())
     return round(total / (1024 * 1024), 2)
 
 
-def tokenize_for_bm25(text: str):
-    import re
-    return [w for w in re.findall(r"\w+", text.lower()) if len(w) > 1]
-
-
 def main():
-    print("=" * 70)
-    print("LARGE-SCALE RAG BENCHMARK: 1,000-CHUNK INDEXING & RESOURCE PROFILING")
-    print("=" * 70)
+    parser = argparse.ArgumentParser(description="Index SQuAD benchmark using unified app retrieval services.")
+    parser.add_argument("--scale", choices=list(SCALE_CONFIGS.keys()), default="small")
+    args = parser.parse_args()
 
-    initial_ram_mb = get_avail_ram_mb()
-    print(f"[SYS] Initial Available RAM: {initial_ram_mb:.1f} MB")
+    cfg = SCALE_CONFIGS[args.scale]
+    settings = get_settings()
 
-    # 1. Load Corpus
-    with open(CORPUS_PATH, "r", encoding="utf-8") as f:
+    if settings.EMBEDDING_PROVIDER != "sentence-transformers":
+        raise RuntimeError(
+            f"Benchmark requires real learned embeddings ('sentence-transformers'), got '{settings.EMBEDDING_PROVIDER}'."
+        )
+
+    print("=" * 75)
+    print(f"UNIFIED RAG BENCHMARK INDEXING: {cfg['label']} ({cfg['collection_name']})")
+    print(f"Host: {platform.platform()} | CPUs: {os.cpu_count()}")
+    print("=" * 75)
+
+    mem_start = get_memory_stats_mb()
+    print(f"[SYS] Initial Process RSS: {mem_start['process_rss_mb']:.1f} MB | Avail RAM: {mem_start['available_ram_mb']:.1f} MB")
+
+    with open(cfg["corpus_path"], "r", encoding="utf-8") as f:
         corpus = json.load(f)
-    print(f"[CORPUS] Loaded {len(corpus)} passages from {CORPUS_PATH}")
+    print(f"[CORPUS] Loaded {len(corpus)} passages from {cfg['corpus_path']}")
 
     texts = [c["content"] for c in corpus]
     passage_ids = [c["passage_id"] for c in corpus]
     metadatas = [
         {
+            "chunk_id": c["passage_id"],
             "passage_id": c["passage_id"],
+            "document_id": c["article_title"],
+            "filename": c["article_title"],
             "article_title": c["article_title"],
+            "chunk_index": 0,
             "char_count": c["char_count"],
             "word_count": c["word_count"],
             "content_hash": c["content_hash"],
@@ -97,103 +173,58 @@ def main():
         for c in corpus
     ]
 
-    # 2. Neural Embedding Generation
-    print("[EMBED] Loading SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2')...")
-    t_load_start = time.perf_counter()
-    embed_model = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
-    model_load_s = round(time.perf_counter() - t_load_start, 3)
-    print(f"[EMBED] Model loaded in {model_load_s}s. Dimensionality: 384")
+    # 1. Unified Embedding Model (app.services.embeddings)
+    t_load0 = time.perf_counter()
+    embed_model = get_embeddings_model()
+    model_load_s = round(time.perf_counter() - t_load0, 3)
 
-    print(f"[EMBED] Generating dense embeddings for {len(texts)} passages (batch_size=64)...")
-    t_emb_start = time.perf_counter()
-    embeddings = embed_model.encode(
-        texts,
-        batch_size=64,
-        show_progress_bar=True,
-        normalize_embeddings=True,
+    t_emb0 = time.perf_counter()
+    embeddings = embed_model.embed_documents(texts)
+    embedding_duration_s = round(time.perf_counter() - t_emb0, 3)
+    embedding_throughput = round(len(texts) / max(embedding_duration_s, 0.001), 2)
+    emb_dim = len(embeddings[0]) if embeddings else 0
+    if emb_dim != 384:
+        raise RuntimeError(f"Expected 384-d MiniLM embeddings, got {emb_dim}-d.")
+
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    np.save(cfg["embeddings_cache"], np.array(embeddings, dtype=np.float32))
+
+    # 2. Unified VectorStoreManager (app.services.vector_store)
+    store = VectorStoreManager(
+        persist_dir=cfg["chroma_dir"],
+        collection_name=cfg["collection_name"],
+        auto_migrate=False,
     )
-    embedding_duration_s = round(time.perf_counter() - t_emb_start, 3)
-    embedding_throughput = round(len(texts) / embedding_duration_s, 2)
-    print(f"[EMBED] Completed in {embedding_duration_s}s ({embedding_throughput} passages/sec)")
-    print(f"[EMBED] Embeddings matrix shape: {embeddings.shape}")
+    store.reset_collection()
 
-    # Cache precomputed embeddings
-    np.save(EMBEDDINGS_CACHE_PATH, embeddings)
-    print(f"[CACHE] Saved raw embeddings to {EMBEDDINGS_CACHE_PATH}")
-
-    # 3. ChromaDB Indexing
-    print(f"[CHROMA] Initializing ChromaDB PersistentClient at {CHROMA_DIR}...")
-    CHROMA_DIR.mkdir(parents=True, exist_ok=True)
-    client = chromadb.PersistentClient(path=str(CHROMA_DIR))
-
-    # Reset collection if exists
-    try:
-        client.delete_collection(name="squad_small_1000")
-    except Exception:
-        pass
-
-    collection = client.create_collection(
-        name="squad_small_1000",
-        metadata={"hnsw:space": "cosine"},
+    t_idx0 = time.perf_counter()
+    indexed_count = store.add_passages_batch(
+        ids=passage_ids,
+        texts=texts,
+        metadatas=metadatas,
+        embeddings=embeddings,
+        batch_size=200,
     )
+    chroma_indexing_s = round(time.perf_counter() - t_idx0, 3)
+    assert indexed_count == len(corpus), f"Indexed mismatch: {indexed_count} vs {len(corpus)}"
 
-    print("[CHROMA] Indexing 1,000 passages in batches into ChromaDB HNSW index...")
-    t_idx_start = time.perf_counter()
-    batch_size = 200
-    for i in range(0, len(texts), batch_size):
-        b_ids = passage_ids[i : i + batch_size]
-        b_embeddings = embeddings[i : i + batch_size].tolist()
-        b_docs = texts[i : i + batch_size]
-        b_metas = metadatas[i : i + batch_size]
-        collection.add(
-            ids=b_ids,
-            embeddings=b_embeddings,
-            documents=b_docs,
-            metadatas=b_metas,
-        )
-    chroma_indexing_s = round(time.perf_counter() - t_idx_start, 3)
-    indexed_count = collection.count()
-    print(f"[CHROMA] Verified indexed chunk count: {indexed_count} (in {chroma_indexing_s}s)")
+    chroma_disk_mb = get_dir_size_mb(cfg["chroma_dir"])
 
-    chroma_disk_mb = get_dir_size_mb(CHROMA_DIR)
-    print(f"[STORAGE] ChromaDB directory size on disk: {chroma_disk_mb} MB")
+    # 3. Unified BM25Manager (app.services.hybrid_retrieval)
+    t_bm250 = time.perf_counter()
+    bm25_mgr = BM25Manager(vector_store=store)
+    bm25_build_s = round(time.perf_counter() - t_bm250, 3)
+    bm25_mgr.save_cache(cfg["bm25_cache"])
 
-    # 4. BM25 Lexical Index Construction
-    print("[BM25] Tokenizing corpus and building BM25Okapi lexical index...")
-    t_bm25_start = time.perf_counter()
-    tokenized_corpus = [tokenize_for_bm25(t) for t in texts]
-    bm25 = BM25Okapi(tokenized_corpus)
-    bm25_build_s = round(time.perf_counter() - t_bm25_start, 3)
-    print(f"[BM25] BM25Okapi index built in {bm25_build_s}s.")
-
-    # Cache BM25
-    with open(BM25_CACHE_PATH, "wb") as f:
-        pickle.dump({"bm25": bm25, "passage_ids": passage_ids}, f)
-    print(f"[CACHE] Serialized BM25 index to {BM25_CACHE_PATH}")
-
-    # 5. Resource Profiling Summary
-    final_ram_mb = get_avail_ram_mb()
-    ram_consumed_mb = round(max(0.0, initial_ram_mb - final_ram_mb), 2)
+    mem_end = get_memory_stats_mb()
+    rss_delta_mb = round(max(0.0, mem_end["process_rss_mb"] - mem_start["process_rss_mb"]), 2)
     total_indexing_s = round(embedding_duration_s + chroma_indexing_s + bm25_build_s, 3)
 
-    print("\n" + "=" * 70)
-    print("INGESTION & RESOURCE PROFILE SUMMARY")
-    print("=" * 70)
-    print(f"Total Passages Indexed:       {len(corpus):,}")
-    print(f"Embedding Model:              sentence-transformers/all-MiniLM-L6-v2")
-    print(f"Embedding Dimension:          384")
-    print(f"Embedding Generation Time:    {embedding_duration_s} s")
-    print(f"Embedding Throughput:         {embedding_throughput} passages/s")
-    print(f"ChromaDB Indexing Time:       {chroma_indexing_s} s")
-    print(f"BM25 Build Time:              {bm25_build_s} s")
-    print(f"Total Pipeline Indexing Time: {total_indexing_s} s")
-    print(f"ChromaDB On-Disk Footprint:   {chroma_disk_mb} MB")
-    print(f"Estimated RAM Consumed:       {ram_consumed_mb} MB")
-    print("=" * 70)
+    print(f"[EMBED] {settings.EMBEDDING_MODEL} ({emb_dim}d): {embedding_duration_s}s ({embedding_throughput} p/s)")
+    print(f"[CHROMA] Indexed {indexed_count} chunks in {chroma_indexing_s}s | Disk: {chroma_disk_mb} MB")
+    print(f"[BM25] Unified BM25Manager built in {bm25_build_s}s | Process RSS: {mem_end['process_rss_mb']} MB (+{rss_delta_mb} MB)")
 
-    # 6. Save ingestion_statistics.csv
-    import csv
-    with open(STATS_CSV_PATH, "w", newline="", encoding="utf-8") as f:
+    with open(cfg["stats_csv"], "w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
         writer.writerow([
             "corpus_scale",
@@ -207,13 +238,15 @@ def main():
             "bm25_build_time_s",
             "total_indexing_time_s",
             "chroma_disk_mb",
-            "ram_consumed_mb",
+            "process_rss_mb",
+            "rss_delta_mb",
+            "os_platform",
         ])
         writer.writerow([
-            "Small (1k)",
+            cfg["label"],
             len(corpus),
-            "all-MiniLM-L6-v2",
-            384,
+            settings.EMBEDDING_MODEL,
+            emb_dim,
             model_load_s,
             embedding_duration_s,
             embedding_throughput,
@@ -221,9 +254,11 @@ def main():
             bm25_build_s,
             total_indexing_s,
             chroma_disk_mb,
-            ram_consumed_mb,
+            mem_end["process_rss_mb"],
+            rss_delta_mb,
+            platform.platform(),
         ])
-    print(f"[STATS] Saved official ingestion report to {STATS_CSV_PATH}")
+    print(f"[STATS] Saved to {cfg['stats_csv']}")
 
 
 if __name__ == "__main__":

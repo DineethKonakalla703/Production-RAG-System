@@ -5,12 +5,23 @@ from app.config import Settings, get_settings
 
 
 def test_default_settings_valid():
-    """Default settings in mock mode should be valid."""
+    """Default settings should enforce learned MiniLM embeddings and TinyBERT reranker."""
+    settings = Settings()
+    assert settings.EMBEDDING_PROVIDER == "sentence-transformers"
+    assert settings.EMBEDDING_MODEL == "sentence-transformers/all-MiniLM-L6-v2"
+    assert settings.EMBEDDING_DIM == 384
+    assert settings.RERANKER_PROVIDER == "cross-encoder"
+    assert settings.RERANKER_MODEL == "cross-encoder/ms-marco-TinyBERT-L-2-v2"
+    assert settings.STRICT_MODEL_LOADING is True
+    assert settings.CHUNK_SIZE > settings.CHUNK_OVERLAP
+    assert settings.MAX_UPLOAD_SIZE_MB > 0
+
+
+def test_explicit_mock_settings_valid():
+    """Explicit mock mode should be valid for offline testing."""
     settings = Settings(LLM_PROVIDER="mock", EMBEDDING_PROVIDER="mock")
     assert settings.LLM_PROVIDER == "mock"
     assert settings.EMBEDDING_PROVIDER == "mock"
-    assert settings.CHUNK_SIZE > settings.CHUNK_OVERLAP
-    assert settings.MAX_UPLOAD_SIZE_MB > 0
 
 
 def test_invalid_overlap_raises_error():

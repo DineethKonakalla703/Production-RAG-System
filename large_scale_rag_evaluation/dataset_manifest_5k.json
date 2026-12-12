@@ -1,0 +1,25 @@
+{
+  "benchmark_name": "Medium-Scale Held-Out RAG Benchmark (5,000 passages, 600 queries)",
+  "source_dataset": "SQuAD v2.0 Train Split (disjoint from 1k Dev Split)",
+  "source_url": "https://rajpurkar.github.io/SQuAD-explorer/dataset/train-v2.0.json",
+  "license": "Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)",
+  "random_seed": 1042,
+  "overlap_with_1k_dev_passages": 0,
+  "overlap_with_1k_dev_questions": 0,
+  "corpus_statistics": {
+    "total_passages": 5000,
+    "unique_articles": 95,
+    "sha256": "75e9191267cab0c4607c2bfdbd4bd41714b9ddbdbd41f3ef2a1499105bea1c86"
+  },
+  "query_statistics": {
+    "total_queries": 600,
+    "answerable_queries": 500,
+    "unanswerable_queries": 100,
+    "sha256": "5d2d6e0cd6ca4791b1ac478be8133ea251bc0ec2b6b9b2426b238fa77b745087"
+  },
+  "neural_models": {
+    "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+    "embedding_dimension": 384,
+    "cross_encoder_model": "cross-encoder/ms-marco-TinyBERT-L-2-v2"
+  }
+}

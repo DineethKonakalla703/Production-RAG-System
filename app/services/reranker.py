@@ -1,38 +1,77 @@
 """Cross-Encoder Re-ranker service for scoring and re-ordering retrieved passages."""
 
 import re
+import math
 import logging
-from typing import List, Tuple, Dict, Any, Optional
-from langchain_core.documents import Document
+from typing import List, Dict, Optional
 
+from app.config import get_settings
 from app.models.schemas import RetrievedChunk
 
 logger = logging.getLogger("rag_system.reranker")
 
-_cross_encoder_model = None
+_cross_encoder_cache: Dict[str, object] = {}
 
 
-def get_hf_cross_encoder():
-    """Lazily load sentence-transformers CrossEncoder if installed and available."""
-    global _cross_encoder_model
-    if _cross_encoder_model is None:
+class RerankerModelLoadError(RuntimeError):
+    """Raised when the configured Cross-Encoder reranker fails to load or run."""
+
+
+def get_hf_cross_encoder(
+    model_name: Optional[str] = None,
+    strict: Optional[bool] = None,
+):
+    """Lazily load and cache sentence-transformers CrossEncoder without silent fallback in strict mode."""
+    settings = get_settings()
+    target_model = model_name or settings.RERANKER_MODEL
+    is_strict = settings.STRICT_MODEL_LOADING if strict is None else strict
+
+    if target_model in _cross_encoder_cache:
+        return _cross_encoder_cache[target_model]
+
+    try:
+        from sentence_transformers import CrossEncoder
+    except ImportError as exc:
+        if is_strict:
+            raise RerankerModelLoadError(
+                "sentence-transformers is required for CrossEncoder reranking."
+            ) from exc
+        return None
+
+    # Check local cache first so offline cached environments never stall on Hub HTTP calls
+    try:
+        encoder = CrossEncoder(target_model, local_files_only=True)
+        logger.info(f"Loaded local cached CrossEncoder '{target_model}'.")
+        _cross_encoder_cache[target_model] = encoder
+        return encoder
+    except Exception as local_exc:
+        logger.info(f"Local cache miss for CrossEncoder '{target_model}' ({local_exc}); attempting download.")
         try:
-            from sentence_transformers import CrossEncoder
-            # Lightweight cross-encoder model
-            _cross_encoder_model = CrossEncoder("cross-encoder/ms-marco-TinyBERT-L-2-v2")
-            logger.info("Loaded sentence-transformers TinyBERT CrossEncoder.")
-        except Exception as e:
-            logger.debug(f"HF CrossEncoder not loaded ({e}); using built-in semantic cross-ranker.")
-            _cross_encoder_model = False
-    return _cross_encoder_model if _cross_encoder_model is not False else None
+            encoder = CrossEncoder(target_model, local_files_only=False)
+            logger.info(f"Loaded CrossEncoder '{target_model}' from HuggingFace Hub.")
+            _cross_encoder_cache[target_model] = encoder
+            return encoder
+        except Exception as hub_exc:
+            if is_strict:
+                raise RerankerModelLoadError(
+                    f"Failed to load CrossEncoder '{target_model}'. "
+                    "Silent fallback to lexical heuristics is disabled."
+                ) from hub_exc
+            logger.warning(f"CrossEncoder load failed ({hub_exc}) with STRICT_MODEL_LOADING=False.")
+            return None
+
+
+def reset_reranker_cache() -> None:
+    """Clear cached CrossEncoder models (primarily for tests)."""
+    _cross_encoder_cache.clear()
 
 
 class CrossEncoderReranker:
     """Re-ranks retrieved passage candidates using a cross-encoder scoring model."""
 
     @staticmethod
-    def _compute_cross_score(query: str, text: str) -> float:
-        """Deterministic cross-attention interaction scoring between query and passage."""
+    def _compute_heuristic_score(query: str, text: str) -> float:
+        """Deterministic lexical interaction scoring (used ONLY when RERANKER_PROVIDER='heuristic')."""
         q_clean = re.sub(r"[^\w\s]", " ", query.lower()).strip()
         p_clean = re.sub(r"[^\w\s]", " ", text.lower()).strip()
 
@@ -40,19 +79,16 @@ class CrossEncoderReranker:
         if not q_tokens:
             return 0.1
 
-        # 1. Term coverage
         p_words = set(p_clean.split())
         matched_tokens = [t for t in q_tokens if t in p_words]
         coverage = len(matched_tokens) / len(q_tokens)
 
-        # 2. Exact phrase bonus (bigrams / trigrams)
         phrase_bonus = 0.0
         for i in range(len(q_tokens) - 1):
-            bigram = f"{q_tokens[i]} {q_tokens[i+1]}"
+            bigram = f"{q_tokens[i]} {q_tokens[i + 1]}"
             if bigram in p_clean:
                 phrase_bonus += 0.2
 
-        # 3. Proximity / density bonus
         density_bonus = 0.0
         if len(matched_tokens) >= 2:
             indices = [p_clean.find(t) for t in matched_tokens if p_clean.find(t) != -1]
@@ -67,39 +103,54 @@ class CrossEncoderReranker:
         query: str,
         candidates: List[RetrievedChunk],
         top_k: int = 4,
+        provider: Optional[str] = None,
+        model_name: Optional[str] = None,
     ) -> List[RetrievedChunk]:
-        """Re-rank candidates using cross-encoder scoring and return the top-k highest scored."""
+        """Re-rank candidates using configured reranker provider and return top-k."""
         if not candidates:
             return []
 
-        hf_encoder = get_hf_cross_encoder()
-        pairs = [[query, c.content] for c in candidates]
+        settings = get_settings()
+        active_provider = provider or settings.RERANKER_PROVIDER
 
-        if hf_encoder:
+        if active_provider == "none":
+            return list(candidates[:top_k])
+
+        if active_provider == "cross-encoder":
+            hf_encoder = get_hf_cross_encoder(
+                model_name=model_name or settings.RERANKER_MODEL,
+                strict=settings.STRICT_MODEL_LOADING,
+            )
+            if hf_encoder is None:
+                raise RerankerModelLoadError("CrossEncoder unavailable while RERANKER_PROVIDER='cross-encoder'.")
+
+            pairs = [[query, c.content] for c in candidates]
             try:
                 hf_scores = hf_encoder.predict(pairs)
-                scored = []
-                for chunk, s in zip(candidates, hf_scores):
-                    # Sigmoid scale or min-max scale to [0, 1]
-                    norm_s = round(1.0 / (1.0 + 2.71828 ** (-float(s))), 4)
-                    chunk.score = norm_s
-                    scored.append((norm_s, chunk))
-                scored.sort(key=lambda x: x[0], reverse=True)
-                return [item[1] for item in scored[:top_k]]
-            except Exception as e:
-                logger.warning(f"HF CrossEncoder failed during inference: {e}; falling back to built-in.")
+            except Exception as exc:
+                raise RerankerModelLoadError(f"CrossEncoder inference failed: {exc}") from exc
 
-        # Built-in cross-encoder scoring
-        scored = []
-        for chunk in candidates:
-            cross_score = self._compute_cross_score(query, chunk.content)
-            # Combine initial retrieval score (0.4) + cross-encoder score (0.6)
-            fused_score = round((chunk.score * 0.4) + (cross_score * 0.6), 4)
-            chunk.score = fused_score
-            scored.append((fused_score, chunk))
+            scored = []
+            for chunk, raw_logit in zip(candidates, hf_scores):
+                clamped = max(-60.0, min(60.0, float(raw_logit)))
+                sigmoid_score = round(1.0 / (1.0 + math.exp(-clamped)), 4)
+                chunk_copy = chunk.model_copy(update={"score": sigmoid_score})
+                scored.append((float(raw_logit), chunk_copy))
 
-        scored.sort(key=lambda x: x[0], reverse=True)
-        return [item[1] for item in scored[:top_k]]
+            scored.sort(key=lambda x: x[0], reverse=True)
+            return [item[1] for item in scored[:top_k]]
+
+        if active_provider == "heuristic":
+            scored = []
+            for chunk in candidates:
+                h_score = self._compute_heuristic_score(query, chunk.content)
+                fused_score = round((chunk.score * 0.4) + (h_score * 0.6), 4)
+                chunk_copy = chunk.model_copy(update={"score": fused_score})
+                scored.append((fused_score, chunk_copy))
+            scored.sort(key=lambda x: x[0], reverse=True)
+            return [item[1] for item in scored[:top_k]]
+
+        raise ValueError(f"Unsupported RERANKER_PROVIDER: '{active_provider}'")
 
 
 _reranker_instance = CrossEncoderReranker()
