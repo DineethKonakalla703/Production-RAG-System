@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+import pytest
 from app.models.schemas import RetrievedChunk, SourceCitation
 from app.services.evaluation import (
     calculate_retrieval_metrics,
@@ -124,6 +125,7 @@ def test_citation_correctness_verification():
     assert verify_citation_correctness([], chunks, is_insufficient=True) is True
 
 
+@pytest.mark.real_models
 def test_full_evaluation_run(tmp_path):
     """Test full evaluation benchmark execution on a small test dataset."""
     store = get_vector_store_manager()

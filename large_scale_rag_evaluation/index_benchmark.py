@@ -194,6 +194,7 @@ def main():
         persist_dir=cfg["chroma_dir"],
         collection_name=cfg["collection_name"],
         auto_migrate=False,
+        reset_on_init=True,
     )
     store.reset_collection()
 

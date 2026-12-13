@@ -204,6 +204,12 @@ def log_retrieval_and_query_audit(
     try:
         with open(AUDIT_LOG_FILE, "a", encoding="utf-8") as f:
             f.write(json.dumps(audit_entry) + "\n")
+        max_entries = get_settings().TELEMETRY_AUDIT_MAX_ENTRIES
+        with open(AUDIT_LOG_FILE, "r", encoding="utf-8") as rf:
+            lines = rf.readlines()
+        if len(lines) > max_entries:
+            with open(AUDIT_LOG_FILE, "w", encoding="utf-8") as wf:
+                wf.writelines(lines[-max_entries:])
     except Exception as e:
         logger.error(f"Failed to write query audit log: {e}")
 

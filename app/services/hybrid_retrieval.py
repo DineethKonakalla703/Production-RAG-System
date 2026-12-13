@@ -71,6 +71,8 @@ class BM25Manager:
             hasher = hashlib.sha256()
             for cid, doc_text, meta in zip(ids, docs, metas):
                 enriched_meta = dict(meta or {})
+                if enriched_meta.get("chunk_status") == "staging":
+                    continue
                 if "chunk_id" not in enriched_meta:
                     enriched_meta["chunk_id"] = enriched_meta.get("passage_id", cid)
                 self.chunk_ids.append(cid)

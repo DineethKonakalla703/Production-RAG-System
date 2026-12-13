@@ -1,0 +1,21 @@
+{
+  "benchmark_name": "Fresh Disjoint Held-Out Abstention & Retrieval Evaluation (2,000 passages, 300 queries)",
+  "source_dataset": "SQuAD v2.0 Train Split (strictly disjoint articles from 1k Dev and 5k Sets) + 50 OOD queries",
+  "created_at": "2026-12-13T05:48:13.536426+00:00",
+  "frozen_before_execution": true,
+  "random_seed": 202612,
+  "overlap_with_1k_and_5k_articles": 0,
+  "overlap_with_1k_and_5k_passages": 0,
+  "corpus_statistics": {
+    "total_passages": 2000,
+    "unique_articles": 51,
+    "sha256": "dcd3820cae604c2aa7a7ce3dd507d883c8a7b4ea76f9fdff6fdaee78535dac42"
+  },
+  "query_statistics": {
+    "total_queries": 300,
+    "answerable_queries": 200,
+    "adversarial_squad_unanswerable": 50,
+    "out_of_domain_unanswerable": 50,
+    "sha256": "e1eafb7896df148f8bef7bb54db013ff82d06841931e039241be3ba191503049"
+  }
+}

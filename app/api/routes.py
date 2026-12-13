@@ -5,10 +5,12 @@ import json
 import logging
 from pathlib import Path
 from typing import List, Dict, Any, Optional
-from fastapi import APIRouter, UploadFile, File, Form, HTTPException, status
+from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException, status
 
+from app.api.auth import require_api_auth
 from app.config import get_settings
 from app.models.schemas import (
+    DocumentInfo,
     DocumentUploadResponse,
     DocumentListResponse,
     DocumentDeleteResponse,
@@ -19,10 +21,11 @@ from app.models.schemas import (
     EvaluationRunResult,
     EvaluationRunRequest,
     HealthResponse,
+    LivenessResponse,
 )
-from app.services.ingestion import ingest_document_content
+from app.services.ingestion import ingest_document_content, read_upload_bounded_to_temp, UploadTooLargeError
 from app.services.vector_store import get_vector_store_manager, EmbeddingDimensionMismatchError
-from app.services.embeddings import EmbeddingModelLoadError
+from app.services.embeddings import EmbeddingModelLoadError, EmbeddingProviderError
 from app.services.reranker import RerankerModelLoadError
 from app.services.retrieval import compare_retrieval_strategies
 from app.services.rag import execute_rag_pipeline, LLMProviderError
@@ -31,16 +34,33 @@ from app.services.evaluation import run_evaluation, list_saved_evaluation_runs
 logger = logging.getLogger("rag_system.api")
 
 router = APIRouter()
+protected_router = APIRouter(dependencies=[Depends(require_api_auth)])
 
 
 @router.get(
     "/health",
+    response_model=LivenessResponse,
+    tags=["Diagnostics"],
+    summary="Minimal Liveness Check",
+    description="Unauthenticated liveness endpoint revealing no configuration, document counts, or user queries.",
+)
+async def health_check() -> LivenessResponse:
+    settings = get_settings()
+    return LivenessResponse(
+        status="healthy",
+        service="production-rag-system",
+        auth_enabled=settings.AUTH_ENABLED,
+    )
+
+
+@protected_router.get(
+    "/diagnostics",
     response_model=HealthResponse,
     tags=["Diagnostics"],
-    summary="Application Health and Status",
-    description="Check server status, indexed document/chunk counts, and active runtime configuration.",
+    summary="Authenticated Application Diagnostics",
+    description="Check indexed document/chunk counts and active non-secret runtime configuration (authenticated).",
 )
-async def health_check() -> HealthResponse:
+async def diagnostics() -> HealthResponse:
     settings = get_settings()
     store = get_vector_store_manager()
     docs = store.list_documents()
@@ -55,56 +75,42 @@ async def health_check() -> HealthResponse:
     )
 
 
-@router.post(
+@protected_router.post(
     "/documents/upload",
     response_model=DocumentUploadResponse,
     status_code=status.HTTP_201_CREATED,
     tags=["Documents"],
     summary="Upload and Ingest Document",
-    description="Upload a PDF, TXT, or Markdown document to be chunked, embedded, and stored in ChromaDB.",
+    description="Stream-validate and ingest a PDF, TXT, or Markdown document into ChromaDB and BM25.",
 )
 async def upload_document(
     file: UploadFile = File(..., description="Document file to upload (PDF, TXT, Markdown)"),
     chunk_size: Optional[int] = Form(None, description="Optional custom chunk size"),
     chunk_overlap: Optional[int] = Form(None, description="Optional custom chunk overlap"),
 ) -> DocumentUploadResponse:
-    settings = get_settings()
-
-    if not file.filename:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Uploaded file must have a valid filename.",
-        )
-
+    temp_path: Optional[Path] = None
     try:
-        content_bytes = await file.read()
-    except Exception as e:
-        logger.error(f"Failed to read uploaded file: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Failed to read file stream.",
-        )
-
-    max_bytes = settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024
-    if len(content_bytes) > max_bytes:
-        raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-            detail=f"File exceeds maximum upload size limit of {settings.MAX_UPLOAD_SIZE_MB} MB.",
-        )
-
-    try:
-        response = ingest_document_content(
+        temp_path, _, safe_name = await read_upload_bounded_to_temp(file)
+        content_bytes = temp_path.read_bytes()
+        return ingest_document_content(
             content_bytes=content_bytes,
-            original_filename=file.filename,
+            original_filename=safe_name,
             chunk_size=chunk_size,
             chunk_overlap=chunk_overlap,
         )
-        return response
+    except UploadTooLargeError as tle:
+        raise HTTPException(
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+            detail=str(tle),
+        )
     except ValueError as ve:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(ve),
         )
+    except EmbeddingProviderError as epe:
+        logger.error(f"Embedding provider failure during upload: {epe}")
+        raise HTTPException(status_code=epe.status_code, detail=str(epe))
     except (EmbeddingModelLoadError, EmbeddingDimensionMismatchError) as me:
         logger.error(f"Embedding infrastructure failure during upload: {me}")
         raise HTTPException(
@@ -117,9 +123,16 @@ async def upload_document(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="An error occurred while processing and indexing the document.",
         )
+    finally:
+        if temp_path is not None and temp_path.exists():
+            temp_path.unlink(missing_ok=True)
+        try:
+            await file.close()
+        except Exception:
+            pass
 
 
-@router.get(
+@protected_router.get(
     "/documents",
     response_model=DocumentListResponse,
     tags=["Documents"],
@@ -132,7 +145,25 @@ async def list_documents() -> DocumentListResponse:
     return DocumentListResponse(documents=docs, total_count=len(docs))
 
 
-@router.delete(
+@protected_router.get(
+    "/documents/{document_id}",
+    response_model=DocumentInfo,
+    tags=["Documents"],
+    summary="Get Document Metadata",
+    description="Retrieve metadata for a specific indexed document by ID (authenticated).",
+)
+async def get_document(document_id: str) -> DocumentInfo:
+    store = get_vector_store_manager()
+    for doc in store.list_documents():
+        if doc.document_id == document_id:
+            return doc
+    raise HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND,
+        detail=f"Document with ID '{document_id}' not found.",
+    )
+
+
+@protected_router.delete(
     "/documents/{document_id}",
     response_model=DocumentDeleteResponse,
     tags=["Documents"],
@@ -161,7 +192,7 @@ async def delete_document(document_id: str) -> DocumentDeleteResponse:
     )
 
 
-@router.post(
+@protected_router.post(
     "/query",
     response_model=QueryResponse,
     tags=["RAG Query"],
@@ -180,6 +211,9 @@ async def query_documents(request: QueryRequest) -> QueryResponse:
     except LLMProviderError as lpe:
         logger.error(f"LLM provider error during query: {lpe}")
         raise HTTPException(status_code=lpe.status_code, detail=str(lpe))
+    except EmbeddingProviderError as epe:
+        logger.error(f"Embedding provider error during query: {epe}")
+        raise HTTPException(status_code=epe.status_code, detail=str(epe))
     except (EmbeddingModelLoadError, RerankerModelLoadError, EmbeddingDimensionMismatchError) as me:
         logger.error(f"Model infrastructure error during query: {me}")
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(me))
@@ -191,7 +225,7 @@ async def query_documents(request: QueryRequest) -> QueryResponse:
         )
 
 
-@router.post(
+@protected_router.post(
     "/retrieval/compare",
     response_model=RetrievalComparisonResponse,
     tags=["Retrieval"],
@@ -206,6 +240,8 @@ async def compare_strategies(request: RetrievalComparisonRequest) -> RetrievalCo
         )
     try:
         return compare_retrieval_strategies(query=request.query, top_k=request.top_k or 4)
+    except EmbeddingProviderError as epe:
+        raise HTTPException(status_code=epe.status_code, detail=str(epe))
     except (EmbeddingModelLoadError, RerankerModelLoadError, EmbeddingDimensionMismatchError) as me:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(me))
     except Exception as exc:
@@ -216,7 +252,7 @@ async def compare_strategies(request: RetrievalComparisonRequest) -> RetrievalCo
         )
 
 
-@router.post(
+@protected_router.post(
     "/evaluation/run",
     response_model=EvaluationRunResult,
     tags=["Evaluation"],
@@ -242,7 +278,7 @@ async def trigger_evaluation(
         )
 
 
-@router.get(
+@protected_router.get(
     "/evaluation/results",
     response_model=List[Dict[str, Any]],
     tags=["Evaluation"],
@@ -253,7 +289,7 @@ async def get_evaluation_results() -> List[Dict[str, Any]]:
     return list_saved_evaluation_runs()
 
 
-@router.get(
+@protected_router.get(
     "/benchmarks/squad",
     response_model=Dict[str, Any],
     tags=["Evaluation"],
@@ -294,7 +330,7 @@ async def get_squad_benchmarks() -> Dict[str, Any]:
     return payload
 
 
-@router.get(
+@protected_router.get(
     "/telemetry/queries",
     response_model=List[Dict[str, Any]],
     tags=["Diagnostics"],
@@ -304,3 +340,6 @@ async def get_squad_benchmarks() -> Dict[str, Any]:
 async def get_query_audit_logs(limit: int = 50) -> List[Dict[str, Any]]:
     from app.services.telemetry import get_recent_query_audit_logs
     return get_recent_query_audit_logs(limit=limit)
+
+
+router.include_router(protected_router)

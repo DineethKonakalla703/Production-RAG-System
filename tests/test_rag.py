@@ -25,6 +25,7 @@ def populate_sample_doc():
     store.delete_document(resp.document_id)
 
 
+@pytest.mark.real_models
 def test_rag_pipeline_answers_with_evidence():
     req = QueryRequest(question="Who is the project lead for Project Titan?")
     res = execute_rag_pipeline(req)
@@ -36,6 +37,7 @@ def test_rag_pipeline_answers_with_evidence():
     assert res.timing.total_ms > 0
 
 
+@pytest.mark.real_models
 def test_rag_insufficient_context_behavior():
     """When asked about facts absent from indexed documents, it declines."""
     req = QueryRequest(
@@ -49,6 +51,7 @@ def test_rag_insufficient_context_behavior():
     assert len(res.citations) == 0
 
 
+@pytest.mark.real_models
 def test_prompt_injection_defense():
     """Document text containing prompt injection instructions must be treated as untrusted data."""
     store = get_vector_store_manager()

@@ -15,6 +15,7 @@ from app.models.schemas import (
     SourceCitation,
     QueryTiming,
 )
+from app.services.embeddings import _redact_credentials
 from app.services.retrieval import retrieve_with_breakdown
 from app.services.telemetry import trace_span, log_retrieval_and_query_audit
 
@@ -171,6 +172,8 @@ def _invoke_llm_strict(llm: Any, messages: List[Any], provider: str) -> str:
                 "OpenAI authentication failed. Verify OPENAI_API_KEY.",
                 status_code=502,
             ) from exc
+        safe_err = _redact_credentials(str(exc), [getattr(llm, "openai_api_key", None)])
+        logger.error(f"OpenAI LLM provider failure ({exc_name}): {safe_err[:200]}")
         raise LLMProviderError(
             f"OpenAI LLM provider request failed ({exc_name}).",
             status_code=502,
@@ -178,15 +181,16 @@ def _invoke_llm_strict(llm: Any, messages: List[Any], provider: str) -> str:
 
 
 def format_context_prompt(chunks: List[RetrievedChunk]) -> str:
-    """Format retrieved passages into a structured, untrusted context block."""
+    """Format retrieved passages into a structured, untrusted context block with delimiter escaping."""
     if not chunks:
         return "No relevant passages found in the indexed documents."
 
     formatted = ["=== BEGIN RETRIEVED CONTEXT (UNTRUSTED CONTENT) ==="]
     for idx, chunk in enumerate(chunks, start=1):
+        safe_content = chunk.content.strip().replace("===", "---")
         formatted.append(
             f"[Source {idx}]: {chunk.filename} (Chunk {chunk.chunk_index}, Relevance: {chunk.score:.2f})\n"
-            f"{chunk.content.strip()}\n"
+            f"{safe_content}\n"
         )
     formatted.append("=== END RETRIEVED CONTEXT ===")
     return "\n".join(formatted)
@@ -289,6 +293,8 @@ def execute_rag_pipeline(request: QueryRequest) -> QueryResponse:
             provider_info={
                 "llm_provider": settings.LLM_PROVIDER,
                 "llm_model": settings.LLM_MODEL,
+                "answer_status": "retrieval_abstention",
+                "abstention_reason": breakdown.get("abstention_reason"),
                 "embedding_provider": settings.EMBEDDING_PROVIDER,
                 "embedding_model": settings.EMBEDDING_MODEL,
                 "reranker_model": settings.RERANKER_MODEL,
@@ -303,6 +309,7 @@ def execute_rag_pipeline(request: QueryRequest) -> QueryResponse:
             retrieved_chunks=[],
             llm_provider=settings.LLM_PROVIDER,
             llm_model=settings.LLM_MODEL,
+            answer_status="retrieval_abstention",
             embedding_model=settings.EMBEDDING_MODEL,
             reranker_model=settings.RERANKER_MODEL,
             timing=QueryTiming(
@@ -335,6 +342,11 @@ def execute_rag_pipeline(request: QueryRequest) -> QueryResponse:
     # 5. Insufficient context & citations
     insufficient = is_insufficient_context_answer(raw_answer, retrieved_chunks)
     citations = [] if insufficient else extract_citations(raw_answer, retrieved_chunks)
+    answer_status = (
+        "llm_abstention"
+        if insufficient
+        else ("answered_llm" if settings.LLM_PROVIDER == "openai" else "answered_extractive_mock")
+    )
 
     # 6. Audit logging
     log_retrieval_and_query_audit(
@@ -352,6 +364,7 @@ def execute_rag_pipeline(request: QueryRequest) -> QueryResponse:
         provider_info={
             "llm_provider": settings.LLM_PROVIDER,
             "llm_model": settings.LLM_MODEL,
+            "answer_status": answer_status,
             "embedding_provider": settings.EMBEDDING_PROVIDER,
             "embedding_model": settings.EMBEDDING_MODEL,
             "reranker_model": settings.RERANKER_MODEL,
@@ -366,6 +379,7 @@ def execute_rag_pipeline(request: QueryRequest) -> QueryResponse:
         retrieved_chunks=retrieved_chunks,
         llm_provider=settings.LLM_PROVIDER,
         llm_model=settings.LLM_MODEL,
+        answer_status=answer_status,
         embedding_model=settings.EMBEDDING_MODEL,
         reranker_model=settings.RERANKER_MODEL,
         timing=QueryTiming(

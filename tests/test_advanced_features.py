@@ -82,6 +82,7 @@ def test_hybrid_bm25_tokenization_and_search():
     assert "architecture" in tokens
 
 
+@pytest.mark.real_models
 def test_cross_encoder_reranker():
     """Image 3 requirement: Cross-encoder re-ranker."""
     reranker = CrossEncoderReranker()

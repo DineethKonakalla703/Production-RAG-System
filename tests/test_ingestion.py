@@ -70,6 +70,7 @@ def test_extract_text_from_pdf():
     assert isinstance(extracted, str)
 
 
+@pytest.mark.real_models
 def test_ingest_and_duplicate_replacement():
     """Ingesting a document with the same name replaces existing chunks."""
     store = get_vector_store_manager()

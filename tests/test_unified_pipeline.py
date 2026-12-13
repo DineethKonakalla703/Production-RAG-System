@@ -27,6 +27,7 @@ from app.services.hybrid_retrieval import (
     BM25Manager,
     hybrid_search,
     linear_hybrid_search,
+    reset_bm25_manager,
 )
 from app.services.reranker import (
     CrossEncoderReranker,
@@ -54,10 +55,12 @@ def isolated_env(tmp_path, monkeypatch):
     monkeypatch.setenv("LLM_PROVIDER", "mock")
     reset_settings()
     reset_vector_store_manager()
+    reset_bm25_manager()
     reset_embeddings_cache()
     yield tmp_path
     reset_settings()
     reset_vector_store_manager()
+    reset_bm25_manager()
     reset_embeddings_cache()
 
 
@@ -65,6 +68,7 @@ def isolated_env(tmp_path, monkeypatch):
 # 1. Real Learned Embedding Generation & Explicit Mock Separation
 # ---------------------------------------------------------------------------
 
+@pytest.mark.real_models
 def test_real_minilm_embeddings_and_dimensions():
     """Verify real sentence-transformers/all-MiniLM-L6-v2 produces normalized 384-d vectors."""
     reset_embeddings_cache()
@@ -89,6 +93,7 @@ def test_real_minilm_embeddings_and_dimensions():
     assert dot_rel > dot_irr
 
 
+@pytest.mark.mocked_provider
 def test_explicit_mock_embeddings_and_strict_failure(monkeypatch):
     """Verify mock embeddings work only when explicitly chosen and invalid model raises error."""
     mock_model = DeterministicMockEmbeddings(dimension=384)
@@ -107,6 +112,7 @@ def test_explicit_mock_embeddings_and_strict_failure(monkeypatch):
 # 2. ChromaDB Migration (128-d Legacy -> 384-d MiniLM) & BM25 Sync
 # ---------------------------------------------------------------------------
 
+@pytest.mark.real_models
 def test_chromadb_legacy_dimension_migration(isolated_env):
     """Verify 128-d legacy collection is backed up and rebuilt cleanly to 384-d."""
     from chromadb.config import Settings as ChromaSettings
@@ -148,6 +154,7 @@ def test_chromadb_legacy_dimension_migration(isolated_env):
     assert (backups[0] / "documents_registry.json").exists()
 
 
+@pytest.mark.real_models
 def test_bm25_synchronization_on_add_and_delete(isolated_env):
     """Verify BM25Manager refreshes automatically when chunks are added or deleted."""
     store = VectorStoreManager(persist_dir=isolated_env / "chroma", collection_name="test_rag_docs")
@@ -182,6 +189,7 @@ def test_bm25_synchronization_on_add_and_delete(isolated_env):
 # 3. Hybrid Retrieval (Linear & RRF), Cross-Encoder Reranking & Consistency
 # ---------------------------------------------------------------------------
 
+@pytest.mark.real_models
 def test_unified_strategies_and_pipeline_consistency(isolated_env):
     """Verify all 5 strategies execute via unified pipeline with consistent scoring."""
     store = VectorStoreManager(persist_dir=isolated_env / "chroma", collection_name="test_rag_docs")
@@ -223,6 +231,7 @@ def test_unified_strategies_and_pipeline_consistency(isolated_env):
     assert cmp_res.strategies["reranked"].chunks[0].chunk_id == "p1"
 
 
+@pytest.mark.mocked_provider
 def test_cross_encoder_strict_failure_no_silent_fallback(monkeypatch):
     """Verify strict mode raises RerankerModelLoadError instead of silently falling back."""
     reset_reranker_cache()
@@ -252,38 +261,42 @@ def test_cross_encoder_strict_failure_no_silent_fallback(monkeypatch):
 # 4. API Endpoints, Empty Retrieval, and Mocked OpenAI Failure (No Silent Fallback)
 # ---------------------------------------------------------------------------
 
-def test_api_retrieval_compare_and_invalid_uploads(isolated_env):
+@pytest.mark.real_models
+def test_api_retrieval_compare_and_invalid_uploads(isolated_env, auth_headers):
     """Verify /retrieval/compare, invalid/empty file upload handling, and /benchmarks/squad."""
     client = TestClient(app)
 
     # Empty upload rejected
-    empty_resp = client.post("/documents/upload", files={"file": ("empty.txt", io.BytesIO(b""), "text/plain")})
+    empty_resp = client.post("/documents/upload", files={"file": ("empty.txt", io.BytesIO(b""), "text/plain")}, headers=auth_headers)
     assert empty_resp.status_code == 400
 
     # Ingest valid file
     up = client.post(
         "/documents/upload",
         files={"file": ("rate_limits.md", io.BytesIO(b"External clients receive 1000 requests per minute."), "text/markdown")},
+        headers=auth_headers,
     )
     assert up.status_code == 201
     doc_id = up.json()["document_id"]
 
     # Compare endpoint works
-    cmp = client.post("/retrieval/compare", json={"query": "requests per minute limit", "top_k": 2})
+    cmp = client.post("/retrieval/compare", json={"query": "requests per minute limit", "top_k": 2}, headers=auth_headers)
     assert cmp.status_code == 200
     body = cmp.json()
     assert body["strategies"]["reranked"]["chunks"][0]["filename"] == "rate_limits.md"
 
     # Empty retrieval with impossible threshold returns insufficient context cleanly
-    empty_q = client.post("/query", json={"question": "unrelated moon cheese recipe", "score_threshold": 0.99})
+    empty_q = client.post("/query", json={"question": "unrelated moon cheese recipe", "score_threshold": 0.99}, headers=auth_headers)
     assert empty_q.status_code == 200
     assert empty_q.json()["insufficient_context"] is True
 
     # Cleanup
-    client.delete(f"/documents/{doc_id}")
+    client.delete(f"/documents/{doc_id}", headers=auth_headers)
 
 
-def test_openai_failure_raises_without_silent_mock_fallback(isolated_env, monkeypatch):
+@pytest.mark.real_models
+@pytest.mark.mocked_provider
+def test_openai_failure_raises_without_silent_mock_fallback(isolated_env, auth_headers, monkeypatch):
     """Verify mocked OpenAI timeout/failure returns HTTP 504/502 and NEVER silently falls back to mock LLM."""
     monkeypatch.setenv("LLM_PROVIDER", "openai")
     monkeypatch.setenv("LLM_MODEL", "gpt-4o-mini")
@@ -307,7 +320,7 @@ def test_openai_failure_raises_without_silent_mock_fallback(isolated_env, monkey
 
     client = TestClient(app)
     with patch("app.services.rag.get_llm_model", return_value=mock_llm):
-        resp = client.post("/query", json={"question": "When do Acme billing cycles close?", "score_threshold": 0.0})
+        resp = client.post("/query", json={"question": "When do Acme billing cycles close?", "score_threshold": 0.0}, headers=auth_headers)
         assert resp.status_code == 504
         assert "timed out" in resp.json()["detail"].lower()
         assert "Based on the provided documents" not in resp.text

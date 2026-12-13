@@ -1,0 +1,2702 @@
+[
+  {
+    "question": "Anyone in Bermuda that is not considered 100% of European heritage is referred to as what?",
+    "ground_truth_passage_id": "fresh_0133_d9f5a911",
+    "ground_truth_answers": [
+      "coloured"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_001"
+  },
+  {
+    "question": "How many divisions did the Secretary of Defense cut the original 15 down to?",
+    "ground_truth_passage_id": "fresh_1185_64ff327f",
+    "ground_truth_answers": [
+      "8"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_002"
+  },
+  {
+    "question": "What country did Kerry discuss with Parolin?",
+    "ground_truth_passage_id": "fresh_0729_16090077",
+    "ground_truth_answers": [
+      "Syria"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_003"
+  },
+  {
+    "question": "What happened at the start of John's reign?",
+    "ground_truth_passage_id": "fresh_1466_e63face2",
+    "ground_truth_answers": [
+      "sudden change in prices"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_004"
+  },
+  {
+    "question": "Why were port cities targeted by the Luftwaffe?",
+    "ground_truth_passage_id": "fresh_0233_ed507e65",
+    "ground_truth_answers": [
+      "to try to disrupt trade and sea communications"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_005"
+  },
+  {
+    "question": "What was the first water supply system called?",
+    "ground_truth_passage_id": "fresh_1408_1449f5b6",
+    "ground_truth_answers": [
+      "Fairmount Water Works,"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_006"
+  },
+  {
+    "question": "Which section of the US contains subtropical forests and mangrove wetlands?",
+    "ground_truth_passage_id": "fresh_0455_7bfb6d25",
+    "ground_truth_answers": [
+      "southeast United States"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_007"
+  },
+  {
+    "question": "What did both the majority and dissenting opinions reiterate?",
+    "ground_truth_passage_id": "fresh_0536_47bc3cf5",
+    "ground_truth_answers": [
+      "that the Constitution has erected a \"wall between church and state\""
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_008"
+  },
+  {
+    "question": "What practice differentiates the Angican Communon from Protestant churches at large?",
+    "ground_truth_passage_id": "fresh_0621_a57e6a10",
+    "ground_truth_answers": [
+      "veneration of Mary"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_009"
+  },
+  {
+    "question": "Who married Sacagewea?",
+    "ground_truth_passage_id": "fresh_0513_14d2cd6b",
+    "ground_truth_answers": [
+      "French trapper Toussaint Charbonneau"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_010"
+  },
+  {
+    "question": "What is one part of runway maintenance that helps maintain friction levels?",
+    "ground_truth_passage_id": "fresh_0910_ee2f60b8",
+    "ground_truth_answers": [
+      "airfield rubber removal"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_011"
+  },
+  {
+    "question": "Who was the sole surviving son?",
+    "ground_truth_passage_id": "fresh_1463_f33f4b1c",
+    "ground_truth_answers": [
+      "John"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_012"
+  },
+  {
+    "question": "when did any changes to counting procedures  happen?",
+    "ground_truth_passage_id": "fresh_0472_39085ba5",
+    "ground_truth_answers": [
+      "until the Civil War and end of slavery."
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_013"
+  },
+  {
+    "question": "Who did Eisenhower believe should be allowed to decide the nature of discrimination laws?",
+    "ground_truth_passage_id": "fresh_1842_732e5917",
+    "ground_truth_answers": [
+      "the states"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_014"
+  },
+  {
+    "question": "What year did the U.S. Food and Drug Administration approve bedaquiline?",
+    "ground_truth_passage_id": "fresh_1616_e7f55c07",
+    "ground_truth_answers": [
+      "2012"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_015"
+  },
+  {
+    "question": "What refers to a specific group of people who occupied the institutions of the state?",
+    "ground_truth_passage_id": "fresh_0414_b53943e7",
+    "ground_truth_answers": [
+      "government"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_016"
+  },
+  {
+    "question": "Why was the lawsuit eventually dismissed?",
+    "ground_truth_passage_id": "fresh_1880_cf913f41",
+    "ground_truth_answers": [
+      "the Students for Fair Admissions lawsuit makes similar allegations"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_017"
+  },
+  {
+    "question": "What did the RAF put most of their resources into?",
+    "ground_truth_passage_id": "fresh_0207_8f435931",
+    "ground_truth_answers": [
+      "daylight fighter defences"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_018"
+  },
+  {
+    "question": "What is crosspicking?",
+    "ground_truth_passage_id": "fresh_1290_5e529fbe",
+    "ground_truth_answers": [
+      "syncopated banjo-roll-like style"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_019"
+  },
+  {
+    "question": "How many soldiers in Napoleon's army died in combat?",
+    "ground_truth_passage_id": "fresh_0970_0fc3f0f9",
+    "ground_truth_answers": [
+      "1,200"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_020"
+  },
+  {
+    "question": "What did the British offence become know as?",
+    "ground_truth_passage_id": "fresh_0208_0bcd2b93",
+    "ground_truth_answers": [
+      "cult of the offensive"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_021"
+  },
+  {
+    "question": "In September how many railway hits were there in Great Britain?",
+    "ground_truth_passage_id": "fresh_0223_7259e680",
+    "ground_truth_answers": [
+      "no less than 667"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_022"
+  },
+  {
+    "question": "What is the name of Shell's subsidiary in the United States?",
+    "ground_truth_passage_id": "fresh_0000_b6102577",
+    "ground_truth_answers": [
+      "Shell Oil Company"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_023"
+  },
+  {
+    "question": "What kind of ship was the USS Gridley?",
+    "ground_truth_passage_id": "fresh_0694_2a767b1d",
+    "ground_truth_answers": [
+      "guided missile frigate"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_024"
+  },
+  {
+    "question": "What invention prevented lines from getting mixed?",
+    "ground_truth_passage_id": "fresh_0395_eedc5331",
+    "ground_truth_answers": [
+      "Phase Breaks"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_025"
+  },
+  {
+    "question": "What date was the U.S. Army created?",
+    "ground_truth_passage_id": "fresh_1160_36f07306",
+    "ground_truth_answers": [
+      "3 June 1784"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_026"
+  },
+  {
+    "question": "What office is responsible for the census form changes?",
+    "ground_truth_passage_id": "fresh_0499_9afcc27c",
+    "ground_truth_answers": [
+      "the Office of Management and Budget (OMB)"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_027"
+  },
+  {
+    "question": "What history did Vavilov write about?",
+    "ground_truth_passage_id": "fresh_1736_8aeddd82",
+    "ground_truth_answers": [
+      "history of economic plants"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_028"
+  },
+  {
+    "question": "Where was Joseph Bohmann from?",
+    "ground_truth_passage_id": "fresh_1284_b38958ad",
+    "ground_truth_answers": [
+      "Chicago"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_029"
+  },
+  {
+    "question": "What is the size of the average household?",
+    "ground_truth_passage_id": "fresh_1375_b0652bc2",
+    "ground_truth_answers": [
+      "2.45"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_030"
+  },
+  {
+    "question": "When did Virginia add the one drop rule to their laws?",
+    "ground_truth_passage_id": "fresh_0485_3e4ee1a7",
+    "ground_truth_answers": [
+      "1924"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_031"
+  },
+  {
+    "question": "Who did Lockheed sign an agreement with to seek out more minority workers?",
+    "ground_truth_passage_id": "fresh_1846_14e79b4a",
+    "ground_truth_answers": [
+      "Vice President Johnson"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_032"
+  },
+  {
+    "question": "Who did Innocent disavow?",
+    "ground_truth_passage_id": "fresh_1531_c9333cb5",
+    "ground_truth_answers": [
+      "Reginald and John de Gray"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_033"
+  },
+  {
+    "question": "Who assisted the ensi?",
+    "ground_truth_passage_id": "fresh_1701_8e119b47",
+    "ground_truth_answers": [
+      "a council of elders"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_034"
+  },
+  {
+    "question": "In which district had Kerry considered running in 1970?",
+    "ground_truth_passage_id": "fresh_0706_4a75c7ae",
+    "ground_truth_answers": [
+      "Massachusetts's 3rd congressional district"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_035"
+  },
+  {
+    "question": "What is the only mainstream computer platform to successfully transition to a new CPU architecture?",
+    "ground_truth_passage_id": "fresh_1420_45685d6e",
+    "ground_truth_answers": [
+      "Macintosh"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_036"
+  },
+  {
+    "question": "What did the experience of German's using incendiaries mean?",
+    "ground_truth_passage_id": "fresh_0255_49b8f6c1",
+    "ground_truth_answers": [
+      "using incendiaries was the way forward for operations over Germany."
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_037"
+  },
+  {
+    "question": "Who said that God is \"a substance consisting of infinite attributes\"?",
+    "ground_truth_passage_id": "fresh_0572_7cc08bc4",
+    "ground_truth_answers": [
+      "Baruch Spinoza"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_038"
+  },
+  {
+    "question": "What type of uranium compounds are uranium trioxide and uranyl nitrate?",
+    "ground_truth_passage_id": "fresh_1911_1b7963e0",
+    "ground_truth_answers": [
+      "hexavalent"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_039"
+  },
+  {
+    "question": "What faction was fighting against the remaining Bozize loyalists?",
+    "ground_truth_passage_id": "fresh_0115_4d1cb7a1",
+    "ground_truth_answers": [
+      "S\u00e9l\u00e9ka"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_040"
+  },
+  {
+    "question": "What Spanish Priest founded the Order of Preachers?",
+    "ground_truth_passage_id": "fresh_0644_a4e488c6",
+    "ground_truth_answers": [
+      "Saint Dominic de Guzman"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_041"
+  },
+  {
+    "question": "Who forced William the Lion to swear fealty to him?",
+    "ground_truth_passage_id": "fresh_1494_10de9b5c",
+    "ground_truth_answers": [
+      "Henry II"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_042"
+  },
+  {
+    "question": "What country has the largest number of uncontacted tribes?",
+    "ground_truth_passage_id": "fresh_1329_f7f739c4",
+    "ground_truth_answers": [
+      "Brazil"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_043"
+  },
+  {
+    "question": "How many commisions of Sydney Mandolins have their been?",
+    "ground_truth_passage_id": "fresh_1272_9374bb1c",
+    "ground_truth_answers": [
+      "over 200 works"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_044"
+  },
+  {
+    "question": "Napoleon wrote his family's succession into the constitution in an attempt to prevent the restoration of what former ruling family?",
+    "ground_truth_passage_id": "fresh_0979_5f89367d",
+    "ground_truth_answers": [
+      "Bourbon"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_045"
+  },
+  {
+    "question": "What date did the U.S. intervention in New Mexico end?",
+    "ground_truth_passage_id": "fresh_1184_58948876",
+    "ground_truth_answers": [
+      "7 February 1917"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_046"
+  },
+  {
+    "question": "What is one area the Dominican Order puts emphasis on?",
+    "ground_truth_passage_id": "fresh_0664_72fac93f",
+    "ground_truth_answers": [
+      "learning"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_047"
+  },
+  {
+    "question": "For how many years did the civil war in Samoa last?",
+    "ground_truth_passage_id": "fresh_0266_9dcb90ff",
+    "ground_truth_answers": [
+      "eight"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_048"
+  },
+  {
+    "question": "How much fuel did electric train used less than diesel in the middle of 1970 in USSR?",
+    "ground_truth_passage_id": "fresh_0403_b03420c8",
+    "ground_truth_answers": [
+      "25% less fuel per ton-km"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_049"
+  },
+  {
+    "question": "What happened on January 1st 1901?",
+    "ground_truth_passage_id": "fresh_0921_8180a14c",
+    "ground_truth_answers": [
+      "nation-state of Australia officially came into existence as a federation"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_050"
+  },
+  {
+    "question": "Which goespel begins its story of Mary with the Annunciation?",
+    "ground_truth_passage_id": "fresh_0604_d49d4c6b",
+    "ground_truth_answers": [
+      "Gospel of Luke"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_051"
+  },
+  {
+    "question": "Who owned W3XE?",
+    "ground_truth_passage_id": "fresh_1401_2c56c12a",
+    "ground_truth_answers": [
+      "Philco"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_052"
+  },
+  {
+    "question": "By what year did the Allies force the French out of the Iberian peninsula?",
+    "ground_truth_passage_id": "fresh_0994_48509272",
+    "ground_truth_answers": [
+      "1814"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_053"
+  },
+  {
+    "question": "When was 'Fuga dal Bronx' released?",
+    "ground_truth_passage_id": "fresh_1974_abddc890",
+    "ground_truth_answers": [
+      "2005"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_054"
+  },
+  {
+    "question": "How many of the 50 largest US cities are in Oklahoma?",
+    "ground_truth_passage_id": "fresh_1830_b92d54ee",
+    "ground_truth_answers": [
+      "Oklahoma"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_055"
+  },
+  {
+    "question": "Which state was the first formed out of federally controlled territory?",
+    "ground_truth_passage_id": "fresh_0861_4a579bf1",
+    "ground_truth_answers": [
+      "Tennessee"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_056"
+  },
+  {
+    "question": "What's the paramount title of the Tuamasaga district?",
+    "ground_truth_passage_id": "fresh_0273_78fc3b53",
+    "ground_truth_answers": [
+      "Malietoa"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_057"
+  },
+  {
+    "question": "Which chef was hired to prepare meals for the actors in The Magnificent?",
+    "ground_truth_passage_id": "fresh_1237_8366b2d8",
+    "ground_truth_answers": [
+      "from the Hotel Roosevelt in Hollywood"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_058"
+  },
+  {
+    "question": "What do most Venezuelans have?",
+    "ground_truth_passage_id": "fresh_1343_db65801c",
+    "ground_truth_answers": [
+      "some indigenous heritage"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_059"
+  },
+  {
+    "question": "What is Kerry's middle name?",
+    "ground_truth_passage_id": "fresh_0691_9aae51a3",
+    "ground_truth_answers": [
+      "Forbes"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_060"
+  },
+  {
+    "question": "What type of frag grenade is used by the U.S. Army?",
+    "ground_truth_passage_id": "fresh_1188_7caaaf33",
+    "ground_truth_answers": [
+      "M67"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_061"
+  },
+  {
+    "question": "In what range does the color green fall in modern European languages?",
+    "ground_truth_passage_id": "fresh_0817_c8d4f944",
+    "ground_truth_answers": [
+      "520\u2013570 nm"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_062"
+  },
+  {
+    "question": "What global industry owes its existence to having been domesticated by indigenous Americans?",
+    "ground_truth_passage_id": "fresh_1317_b2de2896",
+    "ground_truth_answers": [
+      "Many crops"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_063"
+  },
+  {
+    "question": "John moved south into where?",
+    "ground_truth_passage_id": "fresh_1481_d508771b",
+    "ground_truth_answers": [
+      "France"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_064"
+  },
+  {
+    "question": "Which is less expensive, the ReWritable Audio CD or a CD-RW?",
+    "ground_truth_passage_id": "fresh_0440_e3563081",
+    "ground_truth_answers": [
+      "CD-RW"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_065"
+  },
+  {
+    "question": "What did Sagan argue was the only was to prove the existence of God?",
+    "ground_truth_passage_id": "fresh_0568_1d69308a",
+    "ground_truth_answers": [
+      "the discovery that the universe is infinitely old"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_066"
+  },
+  {
+    "question": "What book was written by A.A. Luce?",
+    "ground_truth_passage_id": "fresh_1569_d82e9fb6",
+    "ground_truth_answers": [
+      "Sense without Matter"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_067"
+  },
+  {
+    "question": "What type of control do communitarians tend to support?",
+    "ground_truth_passage_id": "fresh_0424_041f7a61",
+    "ground_truth_answers": [
+      "greater local control"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_068"
+  },
+  {
+    "question": "What concept eventually became successful?",
+    "ground_truth_passage_id": "fresh_0229_1c2871ca",
+    "ground_truth_answers": [
+      "airborne radar"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_069"
+  },
+  {
+    "question": "When did Torii Mototada die?",
+    "ground_truth_passage_id": "fresh_1065_0e5d492f",
+    "ground_truth_answers": [
+      "1600"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_070"
+  },
+  {
+    "question": "How is the mandolin usually played?",
+    "ground_truth_passage_id": "fresh_1254_2746061a",
+    "ground_truth_answers": [
+      "usually plucked with a plectrum or \"pick\""
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_071"
+  },
+  {
+    "question": "What is the second-most-prevalent language in Oklahoma?",
+    "ground_truth_passage_id": "fresh_1797_d67b141b",
+    "ground_truth_answers": [
+      "Spanish"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_072"
+  },
+  {
+    "question": "Who was Eton's first Headmaster?",
+    "ground_truth_passage_id": "fresh_1621_85c3c39e",
+    "ground_truth_answers": [
+      "William Waynflete"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_073"
+  },
+  {
+    "question": "Why is the black population in Bermuda different from that in the British West Indies and the United States?",
+    "ground_truth_passage_id": "fresh_0135_ab543777",
+    "ground_truth_answers": [
+      "The first blacks to arrive in Bermuda in any numbers were free blacks from Spanish-speaking areas of the West Indies"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_074"
+  },
+  {
+    "question": "What was the result of the deals with the U.S. banks?",
+    "ground_truth_passage_id": "fresh_0081_57bdefc0",
+    "ground_truth_answers": [
+      "artificially reduce their reported budget deficits"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_075"
+  },
+  {
+    "question": "What is infinite knowledge classified as?",
+    "ground_truth_passage_id": "fresh_0557_fa0bfc24",
+    "ground_truth_answers": [
+      "omniscience"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_076"
+  },
+  {
+    "question": "What helped tourism grow to new heights in the 1960-1970's?",
+    "ground_truth_passage_id": "fresh_0149_199850ca",
+    "ground_truth_answers": [
+      "regularly scheduled commercial airline service by land-based aeroplanes"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_077"
+  },
+  {
+    "question": "Who can collect taxes in Oklahoma?",
+    "ground_truth_passage_id": "fresh_1826_eec8bab0",
+    "ground_truth_answers": [
+      "Both county and municipal governments"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_078"
+  },
+  {
+    "question": "How many Great Feasts does the Eastern Orthodox Church celebrate?",
+    "ground_truth_passage_id": "fresh_0615_a379811c",
+    "ground_truth_answers": [
+      "12"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_079"
+  },
+  {
+    "question": "How many Dominican nunneries were there by 1358?",
+    "ground_truth_passage_id": "fresh_0676_5b388f14",
+    "ground_truth_answers": [
+      "one hundred and fifty-seven"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_080"
+  },
+  {
+    "question": "What national part is located in the South West?",
+    "ground_truth_passage_id": "fresh_0116_f158cdbd",
+    "ground_truth_answers": [
+      "Dzanga-Sangha National Park"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_081"
+  },
+  {
+    "question": "What are anarchists against?",
+    "ground_truth_passage_id": "fresh_0929_868807f4",
+    "ground_truth_answers": [
+      "State"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_082"
+  },
+  {
+    "question": "How are the different cells formed?",
+    "ground_truth_passage_id": "fresh_1760_f2a8509d",
+    "ground_truth_answers": [
+      "continues to divide"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_083"
+  },
+  {
+    "question": "What did the five-justice majority hold that Newdow lacked?",
+    "ground_truth_passage_id": "fresh_0542_9972d4b5",
+    "ground_truth_answers": [
+      "standing to sue"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_084"
+  },
+  {
+    "question": "In the compensation argument, who should supposedly have to make up for past discrimination against blacks?",
+    "ground_truth_passage_id": "fresh_1869_a6464fc0",
+    "ground_truth_answers": [
+      "society today should compensate for the injuries"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_085"
+  },
+  {
+    "question": "Where had Napoleon advanced to when he received word that Paris was lost?",
+    "ground_truth_passage_id": "fresh_1009_7d448c43",
+    "ground_truth_answers": [
+      "Fontainebleau"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_086"
+  },
+  {
+    "question": "When was 'The Warriors' movie released?",
+    "ground_truth_passage_id": "fresh_1973_7363f358",
+    "ground_truth_answers": [
+      "1979"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_087"
+  },
+  {
+    "question": "What type of agriculture is popular in the CAR?",
+    "ground_truth_passage_id": "fresh_0121_9ba2908b",
+    "ground_truth_answers": [
+      "food crops"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_088"
+  },
+  {
+    "question": "What is a notable recent development in T-ray imaging?",
+    "ground_truth_passage_id": "fresh_1541_a6647a22",
+    "ground_truth_answers": [
+      "terahertz time-domain spectroscopy"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_089"
+  },
+  {
+    "question": "What hotel is adjacent to the Atlantic City Convention Center?",
+    "ground_truth_passage_id": "fresh_0069_03fd4c5b",
+    "ground_truth_answers": [
+      "Sheraton hotel"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_090"
+  },
+  {
+    "question": "How many performances of Oklahoma! was Ridge Bond in?",
+    "ground_truth_passage_id": "fresh_1804_683a3cdc",
+    "ground_truth_answers": [
+      "more than 2,600"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_091"
+  },
+  {
+    "question": "On what date did the French begin the re-crossing of the Danube?",
+    "ground_truth_passage_id": "fresh_0998_b3112665",
+    "ground_truth_answers": [
+      "30 June"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_092"
+  },
+  {
+    "question": "What does the \"mixture\" heading mean?",
+    "ground_truth_passage_id": "fresh_0509_e3f21a3d",
+    "ground_truth_answers": [
+      "cannot be racially categorized"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_093"
+  },
+  {
+    "question": "Where is the largest collection of Dale Chinuly's work?",
+    "ground_truth_passage_id": "fresh_1807_7eae106c",
+    "ground_truth_answers": [
+      "Oklahoma City Museum of Art"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_094"
+  },
+  {
+    "question": "What is an arithmetical structure comprising of a set of elements including an operation that joins any two elements to form a third element?",
+    "ground_truth_passage_id": "fresh_0740_b4abbcf8",
+    "ground_truth_answers": [
+      "a group"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_095"
+  },
+  {
+    "question": "What scheme did Jefferson apparently support when it came to University students?",
+    "ground_truth_passage_id": "fresh_0524_9c163b58",
+    "ground_truth_answers": [
+      "attend religious worship each morning"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_096"
+  },
+  {
+    "question": "What munition hit Kerry's boat?",
+    "ground_truth_passage_id": "fresh_0696_56271cde",
+    "ground_truth_answers": [
+      "a B-40 rocket"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_097"
+  },
+  {
+    "question": "What view became popular of the British people in WWII?",
+    "ground_truth_passage_id": "fresh_0258_5eb0e4f5",
+    "ground_truth_answers": [
+      "people locked in national solidarity."
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_098"
+  },
+  {
+    "question": "What did contemporary sources claim was the purpose of the universiity in contrast to the societies?",
+    "ground_truth_passage_id": "fresh_0348_dc6858c2",
+    "ground_truth_answers": [
+      "transmission of knowledge"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_099"
+  },
+  {
+    "question": "How many inches of precipitation does Atlantic City receive annually?",
+    "ground_truth_passage_id": "fresh_0052_7c763a39",
+    "ground_truth_answers": [
+      "40 inches"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_100"
+  },
+  {
+    "question": "What is the name of an ancient Greek work impacting botany?",
+    "ground_truth_passage_id": "fresh_1730_18bb72f7",
+    "ground_truth_answers": [
+      "De Materia Medica"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_101"
+  },
+  {
+    "question": "What map shows the relation between sub and quotient groups?",
+    "ground_truth_passage_id": "fresh_0754_8cba5139",
+    "ground_truth_answers": [
+      "injective map"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_102"
+  },
+  {
+    "question": "Who was in charge when the reforms was going on?",
+    "ground_truth_passage_id": "fresh_0932_dd425569",
+    "ground_truth_answers": [
+      "Boris Yeltsin"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_103"
+  },
+  {
+    "question": "Which political party did the majority of conservative Tennessee voters support in the early 20th century?",
+    "ground_truth_passage_id": "fresh_0869_d015b757",
+    "ground_truth_answers": [
+      "Democratic"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_104"
+  },
+  {
+    "question": "What boat was Kerry on, on Mar 13?",
+    "ground_truth_passage_id": "fresh_0699_99978dd8",
+    "ground_truth_answers": [
+      "PCF-94"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_105"
+  },
+  {
+    "question": "What was the rule used in law in the 1900s called?",
+    "ground_truth_passage_id": "fresh_0478_cca65779",
+    "ground_truth_answers": [
+      "the one-drop rule"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_106"
+  },
+  {
+    "question": "What is the hollow sphere that a zygote initially develops into called?",
+    "ground_truth_passage_id": "fresh_1984_56b1cdae",
+    "ground_truth_answers": [
+      "blastula"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_107"
+  },
+  {
+    "question": "What showed RAF night fighter effectiveness was increasing?",
+    "ground_truth_passage_id": "fresh_0248_490b8876",
+    "ground_truth_answers": [
+      "63 German fighters were sent with the bombers"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_108"
+  },
+  {
+    "question": "What color culottes did Napoleon typically wear?",
+    "ground_truth_passage_id": "fresh_1025_f7e2b456",
+    "ground_truth_answers": [
+      "white"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_109"
+  },
+  {
+    "question": "Along with being his cousin, what relationship did Ali have to Muhammad?",
+    "ground_truth_passage_id": "fresh_1671_0b05afd9",
+    "ground_truth_answers": [
+      "son-in-law"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_110"
+  },
+  {
+    "question": "What did John do once he contained Alexander in Scotland?",
+    "ground_truth_passage_id": "fresh_1482_ce7071cb",
+    "ground_truth_answers": [
+      "he marched south to deal with the challenge of the coming invasion"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_111"
+  },
+  {
+    "question": "What part of the Mac's could not be expanded easily in 1984?",
+    "ground_truth_passage_id": "fresh_1438_4e7ea912",
+    "ground_truth_answers": [
+      "memory"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_112"
+  },
+  {
+    "question": "What did Goring do because of his fear of Hitler?",
+    "ground_truth_passage_id": "fresh_0181_ff14555b",
+    "ground_truth_answers": [
+      "misrepresent what information"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_113"
+  },
+  {
+    "question": "Which part of Alaska has no road system connecting it to other areas?",
+    "ground_truth_passage_id": "fresh_1219_f7f6b013",
+    "ground_truth_answers": [
+      "western part"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_114"
+  },
+  {
+    "question": "What were the effects of affirmative action on universities according to the study done by the AAUP?",
+    "ground_truth_passage_id": "fresh_1862_74f52a42",
+    "ground_truth_answers": [
+      "positive effects on the educational outcomes and experiences of college students"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_115"
+  },
+  {
+    "question": "What part of Oklahoma is Cross Timbers in?",
+    "ground_truth_passage_id": "fresh_1786_e35a6a5b",
+    "ground_truth_answers": [
+      "Central"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_116"
+  },
+  {
+    "question": "What was the name of the hotel built by Josiah White III?",
+    "ground_truth_passage_id": "fresh_0032_7e6a84e4",
+    "ground_truth_answers": [
+      "Marlborough House"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_117"
+  },
+  {
+    "question": "What punishment is a human rights violation per the US state Dept?",
+    "ground_truth_passage_id": "fresh_0123_9b85be2f",
+    "ground_truth_answers": [
+      "extrajudicial executions"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_118"
+  },
+  {
+    "question": "What does MTBC stand for?",
+    "ground_truth_passage_id": "fresh_1608_13c8f5e9",
+    "ground_truth_answers": [
+      "M. tuberculosis complex"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_119"
+  },
+  {
+    "question": "What country held a prominent place in the revival movement?",
+    "ground_truth_passage_id": "fresh_0660_9a215f6f",
+    "ground_truth_answers": [
+      "France"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_120"
+  },
+  {
+    "question": "What four areas have not been established as CDPs by the Census Bureau?",
+    "ground_truth_passage_id": "fresh_1234_d33bde7b",
+    "ground_truth_answers": [
+      "Ketchikan, Kodiak, Palmer and Wasilla"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_121"
+  },
+  {
+    "question": "How long ago do some paleontologists believe that animals first appeared?",
+    "ground_truth_passage_id": "fresh_1985_f470e634",
+    "ground_truth_answers": [
+      "1 billion years"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_122"
+  },
+  {
+    "question": "Which Native American peoples were living in Tennessee when Juan Pardo explored the area?",
+    "ground_truth_passage_id": "fresh_0857_c15b40d2",
+    "ground_truth_answers": [
+      "Muscogee and Yuchi"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_123"
+  },
+  {
+    "question": "What are groupings of similar plants?",
+    "ground_truth_passage_id": "fresh_1750_0fbef227",
+    "ground_truth_answers": [
+      "biomes"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_124"
+  },
+  {
+    "question": "Who broke the agreed-upon spending cap?",
+    "ground_truth_passage_id": "fresh_0718_ea77c701",
+    "ground_truth_answers": [
+      "Both candidates"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_125"
+  },
+  {
+    "question": "What contributed to developing military technology for Sumer?",
+    "ground_truth_passage_id": "fresh_1724_d0421991",
+    "ground_truth_answers": [
+      "almost constant wars"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_126"
+  },
+  {
+    "question": "What types of advanced books did some Japanese women read?",
+    "ground_truth_passage_id": "fresh_1077_d9019514",
+    "ground_truth_answers": [
+      "philosophical and literary classics"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_127"
+  },
+  {
+    "question": "On what date is the feast of the Immaculate Conception in the Latin Rite of the Roman Catholic Church?",
+    "ground_truth_passage_id": "fresh_0637_5934c327",
+    "ground_truth_answers": [
+      "December 8"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_128"
+  },
+  {
+    "question": "Which lord didn't realize the satirical nature of Burke's book?",
+    "ground_truth_passage_id": "fresh_1094_cd71708c",
+    "ground_truth_answers": [
+      "Lord Chesterfield"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_129"
+  },
+  {
+    "question": "What does Rapid decompression do to the lungs?",
+    "ground_truth_passage_id": "fresh_0786_30ea8151",
+    "ground_truth_answers": [
+      "rupture of the delicate alveoli"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_130"
+  },
+  {
+    "question": "How many bridges in Oklahoma were found to be deficient in 2010?",
+    "ground_truth_passage_id": "fresh_1821_81ca13c6",
+    "ground_truth_answers": [
+      "5,212"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_131"
+  },
+  {
+    "question": "What feature was missing from the final Mac design produced by Smith?",
+    "ground_truth_passage_id": "fresh_1413_fd23ffe1",
+    "ground_truth_answers": [
+      "memory slots"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_132"
+  },
+  {
+    "question": "What was the name of the Luftwaffe plan to invade Britain?",
+    "ground_truth_passage_id": "fresh_0173_fbc492bc",
+    "ground_truth_answers": [
+      "Operation Sea Lion"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_133"
+  },
+  {
+    "question": "What is a RTD used for on a Thermal Conductivity gauge?",
+    "ground_truth_passage_id": "fresh_0798_3219aa83",
+    "ground_truth_answers": [
+      "to measure the temperature of the filament"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_134"
+  },
+  {
+    "question": "What type of material is used to make CDs?",
+    "ground_truth_passage_id": "fresh_0435_48de3d16",
+    "ground_truth_answers": [
+      "raw polycarbonate plastic"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_135"
+  },
+  {
+    "question": "Who first sold a million copies on CD?",
+    "ground_truth_passage_id": "fresh_0432_33b92511",
+    "ground_truth_answers": [
+      "Dire Straits"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_136"
+  },
+  {
+    "question": "In which area are a large number of the country's agricultural products grown?",
+    "ground_truth_passage_id": "fresh_0456_890e3226",
+    "ground_truth_answers": [
+      "the Great Plains"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_137"
+  },
+  {
+    "question": "What region produced several writing systems independent of other areas of the world?",
+    "ground_truth_passage_id": "fresh_1319_24dda991",
+    "ground_truth_answers": [
+      "the Mesoamerican region"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_138"
+  },
+  {
+    "question": "What is composed of two rotations?",
+    "ground_truth_passage_id": "fresh_0750_ba3fdf9e",
+    "ground_truth_answers": [
+      "a rotation"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_139"
+  },
+  {
+    "question": "How much did the population of the region decline due to the decrease in crop productivity?",
+    "ground_truth_passage_id": "fresh_1706_f7fd32d3",
+    "ground_truth_answers": [
+      "by nearly three fifths"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_140"
+  },
+  {
+    "question": "Where is ONEOK based?",
+    "ground_truth_passage_id": "fresh_1802_d462a38b",
+    "ground_truth_answers": [
+      "Tulsa"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_141"
+  },
+  {
+    "question": "Approximately how many Cherokees died along their \"Trail of Tears?\"",
+    "ground_truth_passage_id": "fresh_0862_8192f3a6",
+    "ground_truth_answers": [
+      "4,000"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_142"
+  },
+  {
+    "question": "What was Kerry's role in the Yale Political Union as a junior?",
+    "ground_truth_passage_id": "fresh_0692_532fe7f3",
+    "ground_truth_answers": [
+      "President of the Union"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_143"
+  },
+  {
+    "question": "How many commercial airports did the British Airports Authority originally operate?",
+    "ground_truth_passage_id": "fresh_0892_9df00eaf",
+    "ground_truth_answers": [
+      "eight"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_144"
+  },
+  {
+    "question": "What did John Locke base his governance philosphy in?",
+    "ground_truth_passage_id": "fresh_0291_7a17b1af",
+    "ground_truth_answers": [
+      "social contract theory"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_145"
+  },
+  {
+    "question": "Why were Americans allowed to start checking more than one box to identify their race in the Census in 200?",
+    "ground_truth_passage_id": "fresh_0475_09e66d90",
+    "ground_truth_answers": [
+      "Because more Americans have insisted on being allowed to acknowledge their mixed racial origins"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_146"
+  },
+  {
+    "question": "Who was the de facto ruler of Saint-Domingue in 1801?",
+    "ground_truth_passage_id": "fresh_0977_67c9a0b4",
+    "ground_truth_answers": [
+      "Toussaint Louverture"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_147"
+  },
+  {
+    "question": "What did the court reject in 1994?",
+    "ground_truth_passage_id": "fresh_0937_6f8d38c9",
+    "ground_truth_answers": [
+      "rejected the civil remedy portion of the Violence Against Women Act"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_148"
+  },
+  {
+    "question": "When did Sony release it's AES technical paper?",
+    "ground_truth_passage_id": "fresh_0430_6bc8b634",
+    "ground_truth_answers": [
+      "1 March 1979"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_149"
+  },
+  {
+    "question": "The final investment decision for what was finalized by Royal Dutch Shell in May 2011?",
+    "ground_truth_passage_id": "fresh_0014_ba264230",
+    "ground_truth_answers": [
+      "the world's first floating liquefied natural gas (FLNG) facility"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_150"
+  },
+  {
+    "question": "How did John offend the local Irish rulers?",
+    "ground_truth_passage_id": "fresh_1474_36053668",
+    "ground_truth_answers": [
+      "making fun of their unfashionable long beards"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_151"
+  },
+  {
+    "question": "What did the iMac need to use in order to write CDs or other media?",
+    "ground_truth_passage_id": "fresh_1456_22d0687d",
+    "ground_truth_answers": [
+      "external third-party hardware"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_152"
+  },
+  {
+    "question": "Lake Hood is located next to what International Airport?",
+    "ground_truth_passage_id": "fresh_1226_0808bca9",
+    "ground_truth_answers": [
+      "Ted Stevens Anchorage International Airport"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_153"
+  },
+  {
+    "question": "What is the third and lesser referred to approach on defining the rule of law?",
+    "ground_truth_passage_id": "fresh_1137_2ad1c6fd",
+    "ground_truth_answers": [
+      "functional"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_154"
+  },
+  {
+    "question": "Where did Ayllon lay down a Spanish colony?",
+    "ground_truth_passage_id": "fresh_0510_935b79bb",
+    "ground_truth_answers": [
+      "near the mouth of the Pee Dee River"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_155"
+  },
+  {
+    "question": "According to NPD, who has generally dominated the premium PC market?",
+    "ground_truth_passage_id": "fresh_1437_06699837",
+    "ground_truth_answers": [
+      "Apple"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_156"
+  },
+  {
+    "question": "What religion did William Penn practice?",
+    "ground_truth_passage_id": "fresh_1358_a5240425",
+    "ground_truth_answers": [
+      "Quaker"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_157"
+  },
+  {
+    "question": "An airport with which code serves the Tri-Cities area in Tennessee?",
+    "ground_truth_passage_id": "fresh_0850_0b8ee052",
+    "ground_truth_answers": [
+      "TRI"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_158"
+  },
+  {
+    "question": "By what year did the company have a fleet of oil tankers operating in the Caspian Sea region?",
+    "ground_truth_passage_id": "fresh_0007_5f138c5a",
+    "ground_truth_answers": [
+      "1907"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_159"
+  },
+  {
+    "question": "What word substitution did he use in the authorization to appease all of the worshipers and view points when speaking of the inception of Mary  ?",
+    "ground_truth_passage_id": "fresh_0589_794164a2",
+    "ground_truth_answers": [
+      "but applied instead the adjective \"miraculous\" to her conception."
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_160"
+  },
+  {
+    "question": "Who kept George W. Bush out of Vietnam?",
+    "ground_truth_passage_id": "fresh_0702_8b4a329b",
+    "ground_truth_answers": [
+      "his father"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_161"
+  },
+  {
+    "question": "What years was Humbert of Rome the Master General?",
+    "ground_truth_passage_id": "fresh_0667_226c4ae4",
+    "ground_truth_answers": [
+      "1254 to 1263"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_162"
+  },
+  {
+    "question": "Where did the imperial family live?",
+    "ground_truth_passage_id": "fresh_1084_fe239f57",
+    "ground_truth_answers": [
+      "Kyoto"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_163"
+  },
+  {
+    "question": "How many homes does PGW serve?",
+    "ground_truth_passage_id": "fresh_1409_c56ce502",
+    "ground_truth_answers": [
+      "500,000"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_164"
+  },
+  {
+    "question": "When she was betrothed to Joseph, approximately how old was Mary?",
+    "ground_truth_passage_id": "fresh_0603_5feb4abc",
+    "ground_truth_answers": [
+      "12\u201314 years old"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_165"
+  },
+  {
+    "question": "What caused the delay in drilling after Shell's 2008 purchase?",
+    "ground_truth_passage_id": "fresh_0016_a2312e2e",
+    "ground_truth_answers": [
+      "the refurbishment of rigs, permit delays from the relevant authorities and lawsuits"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_166"
+  },
+  {
+    "question": "From what ancient oxygen producing plant are chloroplasts descended?",
+    "ground_truth_passage_id": "fresh_1744_0f7667bc",
+    "ground_truth_answers": [
+      "cyanobacteria"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_167"
+  },
+  {
+    "question": "How much of the national economic output did the agricultural sector of Greece contribute in 2015?",
+    "ground_truth_passage_id": "fresh_0072_78c1d614",
+    "ground_truth_answers": [
+      "3.9%"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_168"
+  },
+  {
+    "question": "Which interstate highway running north-south passes through Memphis?",
+    "ground_truth_passage_id": "fresh_0878_5a62ef3b",
+    "ground_truth_answers": [
+      "Interstate 55"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_169"
+  },
+  {
+    "question": "What is the most common climate across Tennessee?",
+    "ground_truth_passage_id": "fresh_0852_b86cbf06",
+    "ground_truth_answers": [
+      "humid subtropical"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_170"
+  },
+  {
+    "question": "What percentage of GDP was the budget deficit of Greece in 2009?",
+    "ground_truth_passage_id": "fresh_0077_071e34c8",
+    "ground_truth_answers": [
+      "15.7%"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_171"
+  },
+  {
+    "question": "How many sister cities does Philadelphia have?",
+    "ground_truth_passage_id": "fresh_1411_dedceed6",
+    "ground_truth_answers": [
+      "ten"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_172"
+  },
+  {
+    "question": "When was the theory of plant hormones introduced?",
+    "ground_truth_passage_id": "fresh_1766_716f98d3",
+    "ground_truth_answers": [
+      "late 19th century"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_173"
+  },
+  {
+    "question": "Is Chinese a required or non-curriculum course?",
+    "ground_truth_passage_id": "fresh_1633_330afb73",
+    "ground_truth_answers": [
+      "non-curriculum"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_174"
+  },
+  {
+    "question": "How many troops did the Yuan send to invade Japan?",
+    "ground_truth_passage_id": "fresh_1050_3b054083",
+    "ground_truth_answers": [
+      "40,000"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_175"
+  },
+  {
+    "question": "Libelles were generally written in what form?",
+    "ground_truth_passage_id": "fresh_0326_53e4283f",
+    "ground_truth_answers": [
+      "pamphlets"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_176"
+  },
+  {
+    "question": "Who was the last Republican DA?",
+    "ground_truth_passage_id": "fresh_1390_649506a6",
+    "ground_truth_answers": [
+      "Ron Castille"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_177"
+  },
+  {
+    "question": "What do some people think we need more of to prevent for-profit providers of TB treatment from over-prescribing?",
+    "ground_truth_passage_id": "fresh_1612_159ee721",
+    "ground_truth_answers": [
+      "regulations"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_178"
+  },
+  {
+    "question": "What is the name of Stephen Hawking's book?",
+    "ground_truth_passage_id": "fresh_0569_e63e6c66",
+    "ground_truth_answers": [
+      "The Grand Design"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_179"
+  },
+  {
+    "question": "What is the world's tallest hill?",
+    "ground_truth_passage_id": "fresh_1783_5bf80429",
+    "ground_truth_answers": [
+      "Cavanal Hill"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_180"
+  },
+  {
+    "question": "What destroyed part of the Upper School and Chapel in WWII?",
+    "ground_truth_passage_id": "fresh_1625_0dc1aa24",
+    "ground_truth_answers": [
+      "A bomb"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_181"
+  },
+  {
+    "question": "Roughly how many farms are located in Tennesee?",
+    "ground_truth_passage_id": "fresh_0873_910cb537",
+    "ground_truth_answers": [
+      "82,000"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_182"
+  },
+  {
+    "question": "What is the least prevalent major isotope of natural uranium?",
+    "ground_truth_passage_id": "fresh_1891_10ed8b9d",
+    "ground_truth_answers": [
+      "uranium-234"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_183"
+  },
+  {
+    "question": "In deism, does God answer prayers?",
+    "ground_truth_passage_id": "fresh_0565_39339cbb",
+    "ground_truth_answers": [
+      "neither answers prayers"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_184"
+  },
+  {
+    "question": "The Allies took back their offer to Napoleon in what month?",
+    "ground_truth_passage_id": "fresh_1008_9a77a300",
+    "ground_truth_answers": [
+      "December"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_185"
+  },
+  {
+    "question": "In what types of countries is the rule of law important to the economy?",
+    "ground_truth_passage_id": "fresh_1154_a6527348",
+    "ground_truth_answers": [
+      "developing and transitional"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_186"
+  },
+  {
+    "question": "For what body of principles is it debated whether or not it was constructed according to the rule of law?",
+    "ground_truth_passage_id": "fresh_1143_0b4ae14f",
+    "ground_truth_answers": [
+      "U.S. Constitution"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_187"
+  },
+  {
+    "question": "What percent of the Bronx is Mexican?",
+    "ground_truth_passage_id": "fresh_1950_b2c8c6af",
+    "ground_truth_answers": [
+      "5.2%"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_188"
+  },
+  {
+    "question": "What concert did Philly host on July13th, 1985?",
+    "ground_truth_passage_id": "fresh_1387_b726a673",
+    "ground_truth_answers": [
+      "Live Aid"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_189"
+  },
+  {
+    "question": "What's the three-word name for the method where a health care worker watches their patient take their medication?",
+    "ground_truth_passage_id": "fresh_1602_d4be2115",
+    "ground_truth_answers": [
+      "Directly observed therapy"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_190"
+  },
+  {
+    "question": "Who is in the executive branch?",
+    "ground_truth_passage_id": "fresh_1825_312aa577",
+    "ground_truth_answers": [
+      "the Governor, their staff, and other elected officials"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_191"
+  },
+  {
+    "question": "Who was the earliest known southern music artist?",
+    "ground_truth_passage_id": "fresh_1288_aa1faa5f",
+    "ground_truth_answers": [
+      "Orpha Powers"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_192"
+  },
+  {
+    "question": "What song covered by a Samoan group was a 1974 number one in New Zealand?",
+    "ground_truth_passage_id": "fresh_0283_969683db",
+    "ground_truth_answers": [
+      "Sweet Inspiration"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_193"
+  },
+  {
+    "question": "Who left Fort Watuaga, crossed the Appalachians, and attacked the British army in South Carolina in 1780?",
+    "ground_truth_passage_id": "fresh_0859_e879dd23",
+    "ground_truth_answers": [
+      "Overmountain Men"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_194"
+  },
+  {
+    "question": "What did the Rule of St. Augustine believe in?",
+    "ground_truth_passage_id": "fresh_0653_30b044ab",
+    "ground_truth_answers": [
+      "the \"salvation of souls through preaching\""
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_195"
+  },
+  {
+    "question": "What does a uranium(VI) cation form when it binds to two terminal oxides and three or more carbonates?",
+    "ground_truth_passage_id": "fresh_1889_427d1c05",
+    "ground_truth_answers": [
+      "anionic complexes"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_196"
+  },
+  {
+    "question": "What does a samurai has his heart in the wrong place dislike?",
+    "ground_truth_passage_id": "fresh_1063_3d2b709e",
+    "ground_truth_answers": [
+      "battle"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_197"
+  },
+  {
+    "question": "What was one thing the UK wanted in return for granting access to Bermuda?",
+    "ground_truth_passage_id": "fresh_0159_fb6e558f",
+    "ground_truth_answers": [
+      "the airfield the US Army built would be used jointly by the US and the UK"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_198"
+  },
+  {
+    "question": "Which amendment contains the Equal Protection Clause?",
+    "ground_truth_passage_id": "fresh_1952_db6b82d2",
+    "ground_truth_answers": [
+      "Fourteenth"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_199"
+  },
+  {
+    "question": "When was the Georgia Constitution amended to add Article IV, Section 10?",
+    "ground_truth_passage_id": "fresh_0518_1dcea25a",
+    "ground_truth_answers": [
+      "1789"
+    ],
+    "is_unanswerable": false,
+    "unanswerable_type": "answerable",
+    "query_id": "fresh_q_200"
+  },
+  {
+    "question": "What movie is about a man who is trapped in a race to an airport terminal from 1970?",
+    "article_title": "Airport",
+    "source_passage_id": "fresh_0913_0fb049e3",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_201"
+  },
+  {
+    "question": "Who popularized the mandolin in Eastern Swing Music?",
+    "article_title": "Mandolin",
+    "source_passage_id": "fresh_1291_18df6697",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_202"
+  },
+  {
+    "question": "What language was used only to make the king lists?",
+    "article_title": "Sumer",
+    "source_passage_id": "fresh_1704_9e133bb1",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_203"
+  },
+  {
+    "question": "Who are subjective idealists in agreement with?",
+    "article_title": "Idealism",
+    "source_passage_id": "fresh_1562_4c64fbc0",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_204"
+  },
+  {
+    "question": "What are prision conditions like according to CAR?",
+    "article_title": "Central_African_Republic",
+    "source_passage_id": "fresh_0123_9b85be2f",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_205"
+  },
+  {
+    "question": "What is the definition of a control tower?",
+    "article_title": "Airport",
+    "source_passage_id": "fresh_0890_f44cacd1",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_206"
+  },
+  {
+    "question": "What does the Qur'an say is pretended?",
+    "article_title": "Immaculate_Conception",
+    "source_passage_id": "fresh_0598_13552c74",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_207"
+  },
+  {
+    "question": "What does the ground crew use the skybridge to bring in after its pushed on one of the tractor dollies?",
+    "article_title": "Airport",
+    "source_passage_id": "fresh_0911_38f6022f",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_208"
+  },
+  {
+    "question": "Who dedicated the Roman Catholic church built in Samoa in 1984?",
+    "article_title": "Samoa",
+    "source_passage_id": "fresh_0279_fd396975",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_209"
+  },
+  {
+    "question": "In what year was the Orthodox Church founded?",
+    "article_title": "Mary_(mother_of_Jesus)",
+    "source_passage_id": "fresh_0611_d2e2aba8",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_210"
+  },
+  {
+    "question": "When did Shell sue Nigeria?",
+    "article_title": "Royal_Dutch_Shell",
+    "source_passage_id": "fresh_0021_5c5b5856",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_211"
+  },
+  {
+    "question": "What does HMMWA stand for?",
+    "article_title": "United_States_Army",
+    "source_passage_id": "fresh_1189_4e9f14ae",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_212"
+  },
+  {
+    "question": "When did Neoplatonists arise?",
+    "article_title": "Idealism",
+    "source_passage_id": "fresh_1558_02a0bdbf",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_213"
+  },
+  {
+    "question": "Who could not practice ministry and common life while existing in poverty?",
+    "article_title": "Dominican_Order",
+    "source_passage_id": "fresh_0653_30b044ab",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_214"
+  },
+  {
+    "question": "Where did the mandolin shrink in popularity?",
+    "article_title": "Mandolin",
+    "source_passage_id": "fresh_1259_d6de3329",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_215"
+  },
+  {
+    "question": "What is Birdsey Alfred's profession?",
+    "article_title": "Bermuda",
+    "source_passage_id": "fresh_0139_7f343c22",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_216"
+  },
+  {
+    "question": "Who invented beer?",
+    "article_title": "Sumer",
+    "source_passage_id": "fresh_1717_d5474bf3",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_217"
+  },
+  {
+    "question": "What do these critics argue could have been intended by the framers of the constitution?",
+    "article_title": "Separation_of_church_and_state_in_the_United_States",
+    "source_passage_id": "fresh_0545_aadceca7",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_218"
+  },
+  {
+    "question": "When did a group of English citizens reject a document condemning hatred, war and bondage?",
+    "article_title": "Separation_of_church_and_state_in_the_United_States",
+    "source_passage_id": "fresh_0520_c71c1d71",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_219"
+  },
+  {
+    "question": "When was the original suspension of the drilling program?",
+    "article_title": "Royal_Dutch_Shell",
+    "source_passage_id": "fresh_0019_1fa0474e",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_220"
+  },
+  {
+    "question": "What influenced world religions?",
+    "article_title": "Sumer",
+    "source_passage_id": "fresh_1712_54d6e784",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_221"
+  },
+  {
+    "question": "What was not occurring when the Dominican Order came into being in the Middle Ages?",
+    "article_title": "Dominican_Order",
+    "source_passage_id": "fresh_0646_18b88c72",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_222"
+  },
+  {
+    "question": "The general linear group describes all possible what?",
+    "article_title": "Group_(mathematics)",
+    "source_passage_id": "fresh_0762_f2881fca",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_223"
+  },
+  {
+    "question": "Who returned to Apple in 1990?",
+    "article_title": "Macintosh",
+    "source_passage_id": "fresh_1418_7057ab15",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_224"
+  },
+  {
+    "question": "What commonwealth announced it would seek ties with CARICOM in 2007?",
+    "article_title": "Bermuda",
+    "source_passage_id": "fresh_0155_d4960bb6",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_225"
+  },
+  {
+    "question": "What is the density level of mercury in the air?",
+    "article_title": "Vacuum",
+    "source_passage_id": "fresh_0797_75fddd78",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_226"
+  },
+  {
+    "question": "How is a unique blue made?",
+    "article_title": "Green",
+    "source_passage_id": "fresh_0819_0cff7af7",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_227"
+  },
+  {
+    "question": "What does not protect individual rights?",
+    "article_title": "Rule_of_law",
+    "source_passage_id": "fresh_1138_b91b2ff1",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_228"
+  },
+  {
+    "question": "How much of the country uses the Samoa tala?",
+    "article_title": "Samoa",
+    "source_passage_id": "fresh_0275_1b92b11a",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_229"
+  },
+  {
+    "question": "What did anti-federalist oppose?",
+    "article_title": "Federalism",
+    "source_passage_id": "fresh_0919_f2fc2590",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_230"
+  },
+  {
+    "question": "Along with arsenic, what metal is less abundant as uranium?",
+    "article_title": "Uranium",
+    "source_passage_id": "fresh_1890_579c7bd9",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_231"
+  },
+  {
+    "question": "Who was the famous North American musican and director?",
+    "article_title": "Mandolin",
+    "source_passage_id": "fresh_1285_7b5f264f",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_232"
+  },
+  {
+    "question": "In what year was the first hybrid locomotive introduced onto the market?",
+    "article_title": "General_Electric",
+    "source_passage_id": "fresh_1246_cf0600e2",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_233"
+  },
+  {
+    "question": "What countries did the federalist model succeed in?",
+    "article_title": "Federalism",
+    "source_passage_id": "fresh_0918_d7c1fc98",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_234"
+  },
+  {
+    "question": "What interface type did the original Macintosh exclude?",
+    "article_title": "Macintosh",
+    "source_passage_id": "fresh_1431_27c3d154",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_235"
+  },
+  {
+    "question": "What are two things the Tuto developed when they settled at Malo?",
+    "article_title": "Samoa",
+    "source_passage_id": "fresh_0263_8170999d",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_236"
+  },
+  {
+    "question": "Who weren't the players and composers during this time?",
+    "article_title": "Mandolin",
+    "source_passage_id": "fresh_1274_32b4b22c",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_237"
+  },
+  {
+    "question": "Who asserted that Aquinas was referring to the question of the immaculate conception?",
+    "article_title": "Immaculate_Conception",
+    "source_passage_id": "fresh_0590_35e19baa",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_238"
+  },
+  {
+    "question": "Who reintroduced the old division?",
+    "article_title": "Umayyad_Caliphate",
+    "source_passage_id": "fresh_1688_8469f892",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_239"
+  },
+  {
+    "question": "What were philosophical debates about among free agents?",
+    "article_title": "God",
+    "source_passage_id": "fresh_0579_329150e9",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_240"
+  },
+  {
+    "question": "How many rugby teams are there in Lancashire?",
+    "article_title": "Lancashire",
+    "source_passage_id": "fresh_1999_75c9a8ac",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_241"
+  },
+  {
+    "question": "What is the most uncommon soundboard shape?",
+    "article_title": "Mandolin",
+    "source_passage_id": "fresh_1256_6a96a370",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_242"
+  },
+  {
+    "question": "Why is it difficult to put more than 60 minutes on a DVD?",
+    "article_title": "Compact_disc",
+    "source_passage_id": "fresh_0448_1d602e71",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_243"
+  },
+  {
+    "question": "What does a firm that natural law is superior to the rule of law?",
+    "article_title": "Rule_of_law",
+    "source_passage_id": "fresh_1142_489f7afc",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_244"
+  },
+  {
+    "question": "When was Lord North born?",
+    "article_title": "Edmund_Burke",
+    "source_passage_id": "fresh_1103_9231367f",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_245"
+  },
+  {
+    "question": "On which date were lawsuits filed with Harvard and Chapel Hill?",
+    "article_title": "Affirmative_action_in_the_United_States",
+    "source_passage_id": "fresh_1879_c16cb941",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_246"
+  },
+  {
+    "question": "In what Egyptian city did Origen visit his Church Father?",
+    "article_title": "Mary_(mother_of_Jesus)",
+    "source_passage_id": "fresh_0625_c17c277f",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_247"
+  },
+  {
+    "question": "What kind of electric charge does a vanishing stress-energy tensor have?",
+    "article_title": "Vacuum",
+    "source_passage_id": "fresh_0789_fd1b83bb",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_248"
+  },
+  {
+    "question": "A small portion of the countries what is grown in the Great Plains?",
+    "article_title": "Geography_of_the_United_States",
+    "source_passage_id": "fresh_0456_890e3226",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_249"
+  },
+  {
+    "question": "What did Richard Hurd claim made Burke's satire perfect?",
+    "article_title": "Edmund_Burke",
+    "source_passage_id": "fresh_1095_88a715dc",
+    "is_unanswerable": true,
+    "unanswerable_type": "adversarial_entity_matched",
+    "query_id": "fresh_q_250"
+  },
+  {
+    "question": "What is the maximum payload capacity of the SpaceX Starship rocket to LEO?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_251"
+  },
+  {
+    "question": "How does PostgreSQL synchronous streaming replication ensure zero data loss?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_252"
+  },
+  {
+    "question": "What is the boiling point of liquid helium at standard atmospheric pressure?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_253"
+  },
+  {
+    "question": "Who won the 2024 Tour de France general classification jersey?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_254"
+  },
+  {
+    "question": "What are the primary clinical symptoms of severe vitamin D deficiency?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_255"
+  },
+  {
+    "question": "How does the Raft consensus algorithm handle split-vote leader elections?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_256"
+  },
+  {
+    "question": "What hydration percentage is typical for traditional Italian focaccia dough?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_257"
+  },
+  {
+    "question": "Which TLS 1.3 cipher suites are mandated by RFC 8446?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_258"
+  },
+  {
+    "question": "How many diploid chromosomes does a domestic cat cell contain?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_259"
+  },
+  {
+    "question": "What physical mechanism creates the aurora australis near the South Pole?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_260"
+  },
+  {
+    "question": "How does Kubernetes HorizontalPodAutoscaler compute desired replica counts?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_261"
+  },
+  {
+    "question": "What is the approximate orbital speed of the International Space Station?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_262"
+  },
+  {
+    "question": "How do lithium iron phosphate cathodes differ thermally from NMC cathodes?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_263"
+  },
+  {
+    "question": "What is the MACRS depreciation recovery period for commercial office buildings?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_264"
+  },
+  {
+    "question": "How does CRISPR-Cas9 use PAM sequences during DNA cleavage?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_265"
+  },
+  {
+    "question": "What is the nominal mains voltage in residential buildings in Japan?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_266"
+  },
+  {
+    "question": "What is the first-line emergency medication for acute anaphylactic shock?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_267"
+  },
+  {
+    "question": "How do write-ahead logs differ between B-tree and LSM-tree storage engines?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_268"
+  },
+  {
+    "question": "Who composed the Goldberg Variations BWV 988 for harpsichord?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_269"
+  },
+  {
+    "question": "What happens during an HTTP 429 exponential backoff retry with jitter?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_270"
+  },
+  {
+    "question": "What is the melting point of pure tungsten in degrees Celsius?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_271"
+  },
+  {
+    "question": "How does OAuth 2.0 PKCE mitigate authorization code interception attacks?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_272"
+  },
+  {
+    "question": "What causes Rayleigh scattering to make daytime skies appear blue?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_273"
+  },
+  {
+    "question": "How does ChromaDB HNSW configure cosine similarity indexing?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_274"
+  },
+  {
+    "question": "What is the role of cytochrome c in mitochondrial cellular respiration?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_275"
+  },
+  {
+    "question": "How do NVMe over Fabrics namespaces reduce storage tail latency?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_276"
+  },
+  {
+    "question": "What is the standard gauge width of high-speed Shinkansen railway tracks?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_277"
+  },
+  {
+    "question": "How does TCP BBR congestion control estimate bottleneck bandwidth?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_278"
+  },
+  {
+    "question": "What are the five stages of cellular mitosis in eukaryotes?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_279"
+  },
+  {
+    "question": "How does a Cross-Encoder differ architecturally from a Bi-Encoder?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_280"
+  },
+  {
+    "question": "What is the speed of sound in seawater at 20 degrees Celsius?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_281"
+  },
+  {
+    "question": "How does Argon2id resist GPU and ASIC password-cracking attacks?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_282"
+  },
+  {
+    "question": "What is the primary chemical composition of Saturn's ring system?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_283"
+  },
+  {
+    "question": "How do Transformer models implement scaled dot-product self-attention?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_284"
+  },
+  {
+    "question": "What is the normal resting heart rate range for healthy adult humans?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_285"
+  },
+  {
+    "question": "How does DNSSEC authenticate DNS resource record sets cryptographically?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_286"
+  },
+  {
+    "question": "What enzyme catalyzes carbon fixation in the Calvin cycle?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_287"
+  },
+  {
+    "question": "How does mmap improve sequential file read performance in Linux?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_288"
+  },
+  {
+    "question": "What is the standard aspect ratio of a modern IMAX digital projection screen?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_289"
+  },
+  {
+    "question": "How does Reciprocal Rank Fusion combine heterogeneous ranked lists?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_290"
+  },
+  {
+    "question": "What is the atomic number and standard atomic weight of uranium?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_291"
+  },
+  {
+    "question": "How does WebAuthn passkey authentication bind credentials to origins?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_292"
+  },
+  {
+    "question": "What tectonic process formed the Himalayan mountain range?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_293"
+  },
+  {
+    "question": "How does Python asyncio schedule coroutines on a single-threaded event loop?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_294"
+  },
+  {
+    "question": "What is the half-life of Carbon-14 used in archaeological dating?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_295"
+  },
+  {
+    "question": "How do solid-state electrolytes reduce dendrite formation in batteries?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_296"
+  },
+  {
+    "question": "What is the focal length equivalence of a 50mm lens on an APS-C sensor?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_297"
+  },
+  {
+    "question": "How does Okapi BM25 apply term-frequency saturation parameter k1?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_298"
+  },
+  {
+    "question": "What causes El Nino Southern Oscillation warming phases in the Pacific?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_299"
+  },
+  {
+    "question": "How does Ed25519 achieve fast signature verification with 128-bit security?",
+    "is_unanswerable": true,
+    "unanswerable_type": "out_of_domain",
+    "query_id": "fresh_q_300"
+  }
+]

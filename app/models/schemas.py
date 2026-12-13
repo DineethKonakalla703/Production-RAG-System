@@ -115,6 +115,10 @@ class QueryResponse(BaseModel):
     )
     llm_provider: str = "mock"
     llm_model: str = "mock-rag-model"
+    answer_status: str = Field(
+        default="answered",
+        description="Execution status: retrieval_abstention, llm_abstention, answered_extractive_mock, or answered_llm",
+    )
     embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
     reranker_model: str = "cross-encoder/ms-marco-TinyBERT-L-2-v2"
     timing: QueryTiming
@@ -221,8 +225,15 @@ class EvaluationRunRequest(BaseModel):
 # Diagnostics & Health Models
 # ---------------------------------------------------------------------------
 
+class LivenessResponse(BaseModel):
+    """Minimal unauthenticated liveness check revealing no sensitive configuration or counts."""
+    status: str
+    service: str
+    auth_enabled: bool
+
+
 class HealthResponse(BaseModel):
-    """Application health and status summary."""
+    """Authenticated application diagnostics and status summary."""
     status: str
     app_env: str
     indexed_documents_count: int

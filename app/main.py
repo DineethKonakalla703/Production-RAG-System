@@ -33,47 +33,55 @@ async def lifespan(app: FastAPI):
     logger.info("Shutting down Production RAG System.")
 
 
-app = FastAPI(
-    title="Production RAG System with Telemetry & Evaluation",
-    description=(
-        "Enterprise Retrieval-Augmented Generation (RAG) API providing verified document question-answering, "
-        "evidence citations, deterministic evaluation metrics, and optional telemetry tracing."
-    ),
-    version="0.1.0",
-    lifespan=lifespan,
-    docs_url="/docs",
-    redoc_url="/redoc",
-)
-
-# Cross-Origin Resource Sharing (CORS)
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-# Mount REST API router
-app.include_router(router)
-
-
-@app.get("/", include_in_schema=False)
-async def root():
-    """Redirect root path to interactive Swagger documentation."""
-    return RedirectResponse(url="/docs")
-
-
-@app.exception_handler(Exception)
-async def global_exception_handler(request: Request, exc: Exception):
-    """Secure error handler to prevent internal trace and secret leakage in production."""
-    logger.error(f"Unhandled exception on {request.method} {request.url.path}: {exc}", exc_info=True)
-    return JSONResponse(
-        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        content={
-            "detail": "An internal server error occurred. Please contact system administrator if this persists."
-        },
+def create_app() -> FastAPI:
+    """Create and configure a FastAPI application instance from active Settings."""
+    active_settings = get_settings()
+    instance = FastAPI(
+        title="Production RAG System with Telemetry & Evaluation",
+        description=(
+            "Enterprise Retrieval-Augmented Generation (RAG) API providing verified document question-answering, "
+            "evidence citations, deterministic evaluation metrics, and optional telemetry tracing."
+        ),
+        version="0.1.0",
+        lifespan=lifespan,
+        docs_url=None if active_settings.APP_ENV == "production" else "/docs",
+        redoc_url=None if active_settings.APP_ENV == "production" else "/redoc",
     )
+
+    # Cross-Origin Resource Sharing (CORS) - explicit origins only
+    instance.add_middleware(
+        CORSMiddleware,
+        allow_origins=active_settings.get_cors_origins(),
+        allow_credentials=active_settings.CORS_ALLOW_CREDENTIALS,
+        allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type", "X-API-Key"],
+    )
+
+    # Mount REST API router
+    instance.include_router(router)
+
+    @instance.get("/", include_in_schema=False)
+    async def root():
+        """Redirect root path to interactive Swagger documentation in non-production."""
+        if active_settings.APP_ENV == "production":
+            return JSONResponse(status_code=status.HTTP_200_OK, content={"service": "production-rag-system", "status": "ok"})
+        return RedirectResponse(url="/docs")
+
+    @instance.exception_handler(Exception)
+    async def global_exception_handler(request: Request, exc: Exception):
+        """Secure error handler to prevent internal trace and secret leakage in production."""
+        logger.error(f"Unhandled exception on {request.method} {request.url.path}: {exc}", exc_info=True)
+        return JSONResponse(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            content={
+                "detail": "An internal server error occurred. Please contact system administrator if this persists."
+            },
+        )
+
+    return instance
+
+
+app = create_app()
 
 
 if __name__ == "__main__":

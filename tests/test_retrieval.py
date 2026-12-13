@@ -21,6 +21,7 @@ def setup_test_documents():
     store.delete_document(resp.document_id)
 
 
+@pytest.mark.real_models
 def test_retrieve_relevant_chunks_success(setup_test_documents):
     chunks, latency = retrieve_relevant_chunks("Who landed on the Moon in 1969?", top_k=2)
     assert len(chunks) > 0
@@ -31,11 +32,13 @@ def test_retrieve_relevant_chunks_success(setup_test_documents):
     assert 0.0 <= first_chunk.score <= 1.0
 
 
+@pytest.mark.real_models
 def test_retrieve_top_k_limit(setup_test_documents):
     chunks, _ = retrieve_relevant_chunks("NASA spaceflight", top_k=1)
     assert len(chunks) <= 1
 
 
+@pytest.mark.real_models
 def test_retrieve_irrelevant_threshold():
     """An unrelated query should return low scores or 0 chunks with high threshold."""
     chunks, _ = retrieve_relevant_chunks("quantum entanglement in superconductors", score_threshold=0.99)

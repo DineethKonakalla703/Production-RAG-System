@@ -17,11 +17,27 @@ from app.services.hybrid_retrieval import (
     get_bm25_manager,
     hybrid_search,
     linear_hybrid_search,
+    tokenize_for_bm25,
 )
 from app.services.reranker import get_reranker
 from app.services.telemetry import trace_span
 
 logger = logging.getLogger("rag_system.retrieval")
+
+_STOPWORDS = {
+    "what", "is", "are", "was", "were", "who", "whom", "whose", "which", "when", "where",
+    "why", "how", "the", "and", "for", "with", "that", "this", "from", "into", "about",
+    "does", "did", "can", "could", "would", "should", "have", "has", "had", "not", "been",
+}
+
+
+def compute_lexical_coverage(question: str, passage_text: str) -> float:
+    """Compute fraction of non-stopword query tokens present in passage text."""
+    q_tokens = {t for t in tokenize_for_bm25(question) if t not in _STOPWORDS}
+    if not q_tokens:
+        return 0.0
+    p_tokens = set(tokenize_for_bm25(passage_text))
+    return sum(1 for tok in q_tokens if tok in p_tokens) / len(q_tokens)
 
 RetrievalStrategyName = Literal[
     "bm25_only",
@@ -86,6 +102,7 @@ def retrieve_with_breakdown(
     ):
         t_ret0 = time.perf_counter()
         raw_candidates: List[RetrievedChunk] = []
+        max_dense_score = 0.0
 
         if active_strategy == "bm25_only":
             bm25_raw = active_bm25.search(query=question, top_k=pool)
@@ -93,6 +110,7 @@ def retrieve_with_breakdown(
 
         elif active_strategy == "dense_only":
             dense_raw = active_store.similarity_search_with_score(query=question, top_k=pool)
+            max_dense_score = max((float(score) for _, score in dense_raw), default=0.0)
             raw_candidates = [_doc_to_chunk(doc, score) for doc, score in dense_raw]
 
         elif active_strategy == "hybrid_linear":
@@ -103,6 +121,7 @@ def retrieve_with_breakdown(
                 store=active_store,
                 bm25_mgr=active_bm25,
             )
+            max_dense_score = max((float(item.get("dense_score", 0.0)) for item in lin_raw), default=0.0)
             raw_candidates = [_doc_to_chunk(item["document"], item["normalized_score"]) for item in lin_raw]
 
         elif active_strategy in ("hybrid_rrf", "hybrid_rrf_rerank"):
@@ -114,6 +133,7 @@ def retrieve_with_breakdown(
                 store=active_store,
                 bm25_mgr=active_bm25,
             )
+            max_dense_score = max((float(item.get("dense_score", 0.0)) for item in rrf_raw), default=0.0)
             raw_candidates = [_doc_to_chunk(item["document"], item["normalized_rrf_score"]) for item in rrf_raw]
 
         retrieval_stage_ms = (time.perf_counter() - t_ret0) * 1000.0
@@ -128,7 +148,33 @@ def retrieve_with_breakdown(
             raw_candidates.sort(key=lambda x: x.score, reverse=True)
             reranked_chunks = raw_candidates[:k]
 
-        final_chunks = [c for c in reranked_chunks if c.score >= threshold]
+        threshold_passed = [c for c in reranked_chunks if c.score >= threshold]
+        top1_lex_cov = (
+            compute_lexical_coverage(question, threshold_passed[0].content)
+            if threshold_passed
+            else 0.0
+        )
+
+        abstained = False
+        abstention_reason: Optional[str] = None
+        if threshold > 0.0:
+            if not threshold_passed:
+                abstained = True
+                abstention_reason = "below_similarity_threshold"
+                final_chunks = []
+            elif (
+                active_strategy != "bm25_only"
+                and max_dense_score < settings.ABSTENTION_MIN_DENSE_SCORE
+                and top1_lex_cov < settings.ABSTENTION_MIN_LEXICAL_OVERLAP
+            ):
+                abstained = True
+                abstention_reason = "insufficient_semantic_and_lexical_evidence"
+                final_chunks = []
+            else:
+                final_chunks = threshold_passed
+        else:
+            final_chunks = threshold_passed
+
         total_ms = (time.perf_counter() - t_start) * 1000.0
 
         breakdown = {
@@ -138,10 +184,15 @@ def retrieve_with_breakdown(
             "total_ms": round(total_ms, 2),
             "candidate_pool_count": len(raw_candidates),
             "returned_count": len(final_chunks),
+            "top1_score": round(float(reranked_chunks[0].score), 4) if reranked_chunks else 0.0,
+            "max_dense_score": round(float(max_dense_score), 4),
+            "top1_lexical_coverage": round(float(top1_lex_cov), 4),
+            "abstained": abstained,
+            "abstention_reason": abstention_reason,
         }
         logger.info(
             f"Retrieval ({active_strategy}) complete: {len(final_chunks)}/{len(raw_candidates)} chunks "
-            f"passed threshold {threshold} in {total_ms:.2f}ms (rerank: {rerank_ms:.2f}ms)"
+            f"passed gate (thr={threshold}, abstained={abstained}) in {total_ms:.2f}ms (rerank: {rerank_ms:.2f}ms)"
         )
         return final_chunks, breakdown
 

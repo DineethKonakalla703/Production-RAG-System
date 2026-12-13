@@ -1,2 +1,2 @@
 corpus_scale,indexed_chunks,embedding_model,embedding_dim,model_load_time_s,embedding_time_s,embedding_throughput_pps,chroma_indexing_time_s,bm25_build_time_s,total_indexing_time_s,chroma_disk_mb,process_rss_mb,rss_delta_mb,os_platform
-Medium (5k),5000,sentence-transformers/all-MiniLM-L6-v2,384,33.958,149.297,33.49,7.907,0.785,157.989,38.29,676.09,596.14,Windows-11-10.0.26300-SP0
+Medium (5k),5000,sentence-transformers/all-MiniLM-L6-v2,384,22.053,111.378,44.89,7.607,0.603,119.588,47.63,815.3,735.07,Windows-11-10.0.26300-SP0

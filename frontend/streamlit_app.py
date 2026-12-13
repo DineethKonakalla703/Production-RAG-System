@@ -14,16 +14,30 @@ st.set_page_config(
 
 API_BASE_URL = os.getenv("API_BASE_URL", "http://127.0.0.1:8000")
 
+if "api_access_token" not in st.session_state:
+    st.session_state["api_access_token"] = os.getenv("APP_ACCESS_TOKEN", "")
+
+
+def _auth_headers() -> dict:
+    """Build Authorization header from session/env token without hardcoding secrets."""
+    token = (st.session_state.get("api_access_token") or "").strip()
+    if token:
+        return {"Authorization": f"Bearer {token}"}
+    return {}
+
 
 def check_backend_health():
-    """Verify connectivity to FastAPI backend."""
+    """Verify server liveness (/health) and fetch authenticated diagnostics (/diagnostics)."""
     try:
-        resp = httpx.get(f"{API_BASE_URL}/health", timeout=5.0)
-        if resp.status_code == 200:
-            return True, resp.json()
-        return False, {"error": f"Status {resp.status_code}"}
+        live_resp = httpx.get(f"{API_BASE_URL}/health", timeout=5.0)
+        if live_resp.status_code != 200:
+            return False, False, {"error": f"Liveness status {live_resp.status_code}"}
+        diag_resp = httpx.get(f"{API_BASE_URL}/diagnostics", headers=_auth_headers(), timeout=5.0)
+        if diag_resp.status_code == 200:
+            return True, True, diag_resp.json()
+        return True, False, {"auth_error": f"Status {diag_resp.status_code}", "liveness": live_resp.json()}
     except Exception as e:
-        return False, {"error": str(e)}
+        return False, False, {"error": str(e)}
 
 
 # -----------------------------------------------------------------------------
@@ -33,10 +47,19 @@ def check_backend_health():
 st.sidebar.title("🔍 RAG System Control")
 st.sidebar.caption("Unified BM25 + MiniLM Dense RRF + TinyBERT Cross-Encoder")
 
-is_online, health_info = check_backend_health()
+token_input = st.sidebar.text_input(
+    "API Access Token",
+    value=st.session_state["api_access_token"],
+    type="password",
+    help="Set APP_ACCESS_TOKEN in environment or enter it here to unlock authenticated API routes.",
+)
+if token_input != st.session_state["api_access_token"]:
+    st.session_state["api_access_token"] = token_input
 
-if is_online:
-    st.sidebar.success("● Backend API: Connected")
+is_online, is_authed, health_info = check_backend_health()
+
+if is_online and is_authed:
+    st.sidebar.success("● Backend API: Connected & Authenticated")
     cfg = health_info.get("config", {})
     st.sidebar.markdown(f"**Embedding Provider:** `{cfg.get('embedding_provider', 'unknown')}`")
     st.sidebar.markdown(f"**Embedding Model:** `{cfg.get('embedding_model', 'unknown')}` ({cfg.get('embedding_dim', '?')}d)")
@@ -44,6 +67,9 @@ if is_online:
     st.sidebar.markdown(f"**Reranker Model:** `{cfg.get('reranker_model', 'unknown')}`")
     st.sidebar.markdown(f"**LLM Provider:** `{cfg.get('llm_provider', 'unknown')}` (`{cfg.get('llm_model', 'unknown')}`)")
     st.sidebar.markdown(f"**Indexed Docs / Chunks:** `{health_info.get('indexed_documents_count', 0)}` / `{health_info.get('total_chunks_count', 0)}`")
+elif is_online and not is_authed:
+    st.sidebar.warning("🔒 Backend Online — Authentication Required")
+    st.sidebar.info("Enter your `APP_ACCESS_TOKEN` above (or export `APP_ACCESS_TOKEN` before starting Streamlit).")
 else:
     st.sidebar.error("○ Backend API: Offline")
     st.sidebar.warning(
@@ -52,13 +78,13 @@ else:
 
 st.sidebar.markdown("---")
 st.sidebar.subheader("📡 Observability & Retrieval Config")
-if is_online:
+if is_online and is_authed:
     cfg = health_info.get("config", {})
     st.sidebar.markdown(
         f"- **RRF k / Pool / Top-k:** `{cfg.get('rrf_k', 60)}` / `{cfg.get('retrieval_candidate_pool', 20)}` / `{cfg.get('top_k', 4)}`"
     )
     st.sidebar.markdown(
-        f"- **Score Threshold:** `{cfg.get('similarity_score_threshold', 0.2)}`"
+        f"- **Score Threshold:** `{cfg.get('similarity_score_threshold', 0.05)}`"
     )
     st.sidebar.markdown(
         f"- **LangSmith:** {'🟢 Enabled' if cfg.get('langsmith_tracing') else '⚪ Inactive (Keyless)'}"
@@ -94,8 +120,8 @@ if nav_choice == "💬 Question Answering":
         "Ask questions over indexed documents via **Unified BM25 + MiniLM Dense RRF + TinyBERT Cross-Encoder**."
     )
 
-    if not is_online:
-        st.error("Backend API is offline. Start FastAPI to use Question Answering.")
+    if not is_online or not is_authed:
+        st.error("Backend API is offline or awaiting authentication token in the sidebar.")
     else:
         cfg = health_info.get("config", {})
         if cfg.get("llm_provider") == "mock":
@@ -117,7 +143,7 @@ if nav_choice == "💬 Question Answering":
             with st.spinner("Executing unified retrieval and answer generation..."):
                 try:
                     payload = {"question": question_input, "top_k": top_k_select}
-                    resp = httpx.post(f"{API_BASE_URL}/query", json=payload, timeout=45.0)
+                    resp = httpx.post(f"{API_BASE_URL}/query", json=payload, headers=_auth_headers(), timeout=45.0)
 
                     if resp.status_code == 200:
                         data = resp.json()
@@ -175,8 +201,8 @@ elif nav_choice == "⚖️ Retrieval Strategy Compare":
         "Compare **BM25**, **Dense Vector (MiniLM)**, **Hybrid RRF (k=60)**, and **Hybrid + TinyBERT Reranking** side-by-side using the live application index."
     )
 
-    if not is_online:
-        st.error("Backend API is offline.")
+    if not is_online or not is_authed:
+        st.error("Backend API is offline or awaiting authentication token in the sidebar.")
     else:
         c1, c2 = st.columns([3, 1])
         with c1:
@@ -190,6 +216,7 @@ elif nav_choice == "⚖️ Retrieval Strategy Compare":
                     resp = httpx.post(
                         f"{API_BASE_URL}/retrieval/compare",
                         json={"query": cmp_query, "top_k": cmp_k},
+                        headers=_auth_headers(),
                         timeout=30.0,
                     )
                     if resp.status_code == 200:
@@ -231,8 +258,8 @@ elif nav_choice == "📁 Document Management":
     st.title("📁 Document Management")
     st.markdown("Upload and manage documents indexed in ChromaDB (384-d MiniLM) and the synchronized BM25 corpus.")
 
-    if not is_online:
-        st.error("Backend API is offline.")
+    if not is_online or not is_authed:
+        st.error("Backend API is offline or awaiting authentication token in the sidebar.")
     else:
         tab_upload, tab_sample, tab_list = st.tabs(["Upload New File", "Ingest Sample Corpus", "Indexed Documents"])
 
@@ -256,7 +283,7 @@ elif nav_choice == "📁 Document Management":
                         try:
                             files = {"file": (uploaded_file.name, uploaded_file.getvalue(), uploaded_file.type)}
                             data_form = {"chunk_size": str(custom_chunk_size), "chunk_overlap": str(custom_chunk_overlap)}
-                            resp = httpx.post(f"{API_BASE_URL}/documents/upload", files=files, data=data_form, timeout=60.0)
+                            resp = httpx.post(f"{API_BASE_URL}/documents/upload", files=files, data=data_form, headers=_auth_headers(), timeout=60.0)
                             if resp.status_code == 201:
                                 res_json = resp.json()
                                 st.success(
@@ -283,7 +310,7 @@ elif nav_choice == "📁 Document Management":
                         if os.path.exists(path):
                             with open(path, "rb") as f:
                                 b = f.read()
-                            r = httpx.post(f"{API_BASE_URL}/documents/upload", files={"file": (name, b, "text/plain")}, timeout=30.0)
+                            r = httpx.post(f"{API_BASE_URL}/documents/upload", files={"file": (name, b, "text/plain")}, headers=_auth_headers(), timeout=30.0)
                             if r.status_code == 201:
                                 loaded_count += 1
                     st.success(f"Ingested {loaded_count} sample documents into ChromaDB & BM25.")
@@ -292,7 +319,7 @@ elif nav_choice == "📁 Document Management":
         with tab_list:
             st.subheader("Currently Indexed Documents")
             try:
-                resp = httpx.get(f"{API_BASE_URL}/documents", timeout=5.0)
+                resp = httpx.get(f"{API_BASE_URL}/documents", headers=_auth_headers(), timeout=5.0)
                 if resp.status_code == 200:
                     docs = resp.json().get("documents", [])
                     st.markdown(f"**Total Documents:** {len(docs)}")
@@ -311,7 +338,7 @@ elif nav_choice == "📁 Document Management":
                                     st.markdown(f"Chunks: `{d.get('total_chunks')}`")
                                 with c4:
                                     if st.button("🗑️ Delete", key=f"del_{d.get('document_id')}"):
-                                        del_resp = httpx.delete(f"{API_BASE_URL}/documents/{d.get('document_id')}", timeout=10.0)
+                                        del_resp = httpx.delete(f"{API_BASE_URL}/documents/{d.get('document_id')}", headers=_auth_headers(), timeout=10.0)
                                         if del_resp.status_code == 200:
                                             st.rerun()
                                         else:
@@ -332,8 +359,8 @@ elif nav_choice == "📊 Evaluation Dashboard":
         "**(B) End-to-End Application QA Evaluations**."
     )
 
-    if not is_online:
-        st.error("Backend API is offline.")
+    if not is_online or not is_authed:
+        st.error("Backend API is offline or awaiting authentication token in the sidebar.")
     else:
         tab_ret_bench, tab_e2e = st.tabs([
             "🎯 Retrieval-Only Benchmark (SQuAD v2.0)",
@@ -347,7 +374,7 @@ elif nav_choice == "📊 Evaluation Dashboard":
                 "Measured via unified `app.services` components (`all-MiniLM-L6-v2` 384-d + ChromaDB + BM25 + RRF k=60 + `ms-marco-TinyBERT-L-2-v2`)."
             )
             try:
-                bench_resp = httpx.get(f"{API_BASE_URL}/benchmarks/squad", timeout=10.0)
+                bench_resp = httpx.get(f"{API_BASE_URL}/benchmarks/squad", headers=_auth_headers(), timeout=10.0)
                 if bench_resp.status_code == 200 and bench_resp.json().get("available"):
                     bdata = bench_resp.json()["benchmarks"]
                     selected_scale = st.selectbox(
@@ -406,7 +433,7 @@ elif nav_choice == "📊 Evaluation Dashboard":
             if st.button("🚀 Run End-to-End App QA Evaluation", type="primary"):
                 with st.spinner("Executing end-to-end QA suite..."):
                     try:
-                        resp = httpx.post(f"{API_BASE_URL}/evaluation/run", json={}, timeout=180.0)
+                        resp = httpx.post(f"{API_BASE_URL}/evaluation/run", json={}, headers=_auth_headers(), timeout=180.0)
                         if resp.status_code == 200:
                             st.success("Evaluation run completed!")
                             st.session_state["latest_eval"] = resp.json()
@@ -415,7 +442,7 @@ elif nav_choice == "📊 Evaluation Dashboard":
                     except Exception as ex:
                         st.error(f"Error triggering evaluation: {ex}")
 
-            eval_runs_resp = httpx.get(f"{API_BASE_URL}/evaluation/results", timeout=5.0)
+            eval_runs_resp = httpx.get(f"{API_BASE_URL}/evaluation/results", headers=_auth_headers(), timeout=5.0)
             saved_runs = eval_runs_resp.json() if eval_runs_resp.status_code == 200 else []
 
             if not saved_runs and "latest_eval" not in st.session_state:
@@ -494,11 +521,11 @@ elif nav_choice == "📡 Retrieval Audit Logs":
     st.title("📡 Retrieval Instrumentation & Query Audit Log")
     st.markdown("Inspect every query, provider active at execution time, returned chunk scores, and usage tracking.")
 
-    if not is_online:
-        st.error("Backend API is offline.")
+    if not is_online or not is_authed:
+        st.error("Backend API is offline or awaiting authentication token in the sidebar.")
     else:
         try:
-            audit_resp = httpx.get(f"{API_BASE_URL}/telemetry/queries", timeout=5.0)
+            audit_resp = httpx.get(f"{API_BASE_URL}/telemetry/queries", headers=_auth_headers(), timeout=5.0)
             if audit_resp.status_code == 200:
                 audit_logs = audit_resp.json()
                 if not audit_logs:
@@ -543,8 +570,8 @@ elif nav_choice == "⚙️ System Diagnostics":
     st.title("⚙️ System Diagnostics & Runtime Configuration")
     st.markdown("Monitor active models, retrieval hyperparameters, storage counts, and telemetry integrations.")
 
-    if not is_online:
-        st.error("Backend API is offline.")
+    if not is_online or not is_authed:
+        st.error("Backend API is offline or awaiting authentication token in the sidebar.")
     else:
-        st.subheader("Active Configuration & Diagnostics (`/health`)")
+        st.subheader("Active Configuration & Diagnostics (`/diagnostics`)")
         st.json(health_info)
