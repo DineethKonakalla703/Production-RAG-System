@@ -233,3 +233,115 @@ def test_upload_interrupted_stream_cleans_up_temp_file(isolated_upload_api):
     assert "Upload" in r.json()["detail"] or "Failed reading" in r.json()["detail"]
     assert list((tmp_path / "uploads").glob(".staging_*")) == []
     assert get_vector_store_manager().count_chunks() == 0
+
+
+# ---------------------------------------------------------------------------
+# D7: Early Auth Before Multipart Parsing & Streamed ASGI Body Limits
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_d7_unauthenticated_upload_rejected_before_multipart_or_body_read(isolated_upload_api):
+    """Unauthenticated upload must return 401 with 0 MultiPartParser calls and 0 body reads."""
+    import starlette.formparsers as fp
+
+    tmp_path, _ = isolated_upload_api
+    parse_calls = {"count": 0}
+    orig_parse = fp.MultiPartParser.parse
+
+    async def spy_parse(self, *args, **kwargs):
+        parse_calls["count"] += 1
+        return await orig_parse(self, *args, **kwargs)
+
+    # 1. Via TestClient with 2 MiB body (above MAX_UPLOAD_SIZE_MB=1)
+    client = TestClient(app)
+    with patch.object(fp.MultiPartParser, "parse", new=spy_parse):
+        r = client.post(
+            "/documents/upload",
+            files={"file": ("unauth.txt", io.BytesIO(b"Z" * (2 * 1024 * 1024)), "text/plain")},
+        )
+    assert r.status_code == 401
+    assert parse_calls["count"] == 0
+    assert list((tmp_path / "uploads").glob(".staging_*")) == []
+
+    # 2. Raw ASGI invocation without Content-Length simulating 40 MB streamed chunks
+    receive_calls = {"count": 0}
+    sent_messages = []
+
+    async def fake_receive():
+        receive_calls["count"] += 1
+        return {"type": "http.request", "body": b"A" * (1024 * 1024), "more_body": True}
+
+    async def fake_send(msg):
+        sent_messages.append(msg)
+
+    scope = {
+        "type": "http",
+        "asgi": {"version": "3.0"},
+        "http_version": "1.1",
+        "method": "POST",
+        "scheme": "http",
+        "path": "/documents/upload",
+        "raw_path": b"/documents/upload",
+        "query_string": b"",
+        "headers": [(b"content-type", b"multipart/form-data; boundary=abc")],
+    }
+    with patch.object(fp.MultiPartParser, "parse", new=spy_parse):
+        await app(scope, fake_receive, fake_send)
+
+    assert sent_messages[0]["status"] == 401
+    assert receive_calls["count"] == 0
+    assert parse_calls["count"] == 0
+
+
+@pytest.mark.asyncio
+async def test_d7_streamed_chunked_authenticated_upload_aborts_without_content_length(isolated_upload_api):
+    """Chunked/streamed body exceeding MAX_UPLOAD_SIZE_MB without Content-Length aborts cleanly at ASGI layer."""
+    tmp_path, auth_headers = isolated_upload_api
+    # Limit is 1 MiB + 256 KiB ASGI framing headroom = 1,310,720 bytes
+    chunk_size = 512 * 1024  # 512 KiB per chunk -> 3rd chunk crosses limit!
+    chunks_sent = {"count": 0}
+    sent_messages = []
+
+    async def chunked_receive():
+        chunks_sent["count"] += 1
+        if chunks_sent["count"] == 1:
+            preamble = (
+                b"--abc\r\n"
+                b'Content-Disposition: form-data; name="file"; filename="stream.txt"\r\n'
+                b"Content-Type: text/plain\r\n\r\n"
+            )
+            body = preamble + b"B" * (chunk_size - len(preamble))
+        else:
+            body = b"B" * chunk_size
+        return {
+            "type": "http.request",
+            "body": body,
+            "more_body": chunks_sent["count"] < 20,  # would send 10 MB total if unbounded
+        }
+
+    async def fake_send(msg):
+        sent_messages.append(msg)
+
+    token = auth_headers["Authorization"]
+    scope = {
+        "type": "http",
+        "asgi": {"version": "3.0"},
+        "http_version": "1.1",
+        "method": "POST",
+        "scheme": "http",
+        "path": "/documents/upload",
+        "raw_path": b"/documents/upload",
+        "query_string": b"",
+        "headers": [
+            (b"authorization", token.encode("ascii")),
+            (b"transfer-encoding", b"chunked"),
+            (b"content-type", b"multipart/form-data; boundary=abc"),
+        ],
+    }
+    await app(scope, chunked_receive, fake_send)
+
+    assert sent_messages[0]["status"] == 413
+    # Aborted cleanly on the 3rd 512 KiB chunk (1.5 MiB), NEVER consuming all 20 chunks (10 MB)
+    assert chunks_sent["count"] == 3
+    assert list((tmp_path / "uploads").glob(".staging_*")) == []

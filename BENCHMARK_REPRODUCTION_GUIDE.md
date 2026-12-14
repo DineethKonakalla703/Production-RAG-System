@@ -51,6 +51,7 @@ python large_scale_rag_evaluation/run_retrieval_benchmark.py --scale medium_5k
 ```
 - Uses `corpus_5000.json` (5,000 unique passages, 95 articles, `seed=1042`, 0 overlap with 1k dev) and `queries_600.json` (500 answerable + 100 unanswerable, `dataset_manifest_5k.json`).
 - Outputs: `retrieval_benchmark_results_5k.csv`, `per_query_metrics_5k.csv`, `latency_and_scalability_5k.csv`, `statistical_analysis_5k.json`, `unanswerable_abstention_results_5k.csv`.
+- **Comparative Result Note:** Linear fusion (`77.40%` P@1, `58.02 ms` P50) ties full TinyBERT reranking (`77.40%` P@1, `127.06 ms` P50) on rank-1 precision with lower median latency; reranking gains concentrate in top-5 recall (`93.40%` vs `90.60%`) and `MRR@10` (`0.8485` vs `0.8310`). Live OpenAI generation evaluation remains pending credentials.
 
 ---
 
@@ -61,7 +62,7 @@ python large_scale_rag_evaluation/evaluate_abstention.py
 ```
 - Builds/loads `corpus_fresh_2000.json` (`2,000` passages, `51` unused SQuAD v2.0 train articles, `seed=202612`) and `queries_fresh_300.json` (`200` answerable + `50` adversarial SQuAD unanswerables + `50` out-of-domain queries, frozen in `dataset_manifest_fresh.json`).
 - Compares legacy (`threshold=0.20`) vs calibrated combined abstention (`SIMILARITY_SCORE_THRESHOLD=0.05`, `min_dense=0.28` or `min_lex=0.20`), writing `abstention_mechanism_evaluation.csv`.
-- **Methodological Rule:** Parameters (`0.05`, `0.28`, `0.20`) were selected solely on `1k_dev`; the `5k` split is labeled strictly as a regression evaluation, and `fresh_2k_disjoint_heldout` provides held-out validation with 0 overlap against both 1k and 5k corpora.
+- **Methodological & Verification Disclosures:** Parameters (`0.05`, `0.28`, `0.20`) were selected manually on `1k_dev` (no standalone threshold-calibration sweep script was independently reproduced); on `fresh_2k_disjoint_heldout`, adversarial entity-matched abstention declined from `22.00%` (`11/50`) to `18.00%` (`9/50`), verified from aggregate CSV outputs (`abstention_mechanism_evaluation.csv`, without per-query rows); and the `5k` split is labeled strictly as a regression evaluation.
 
 ---
 

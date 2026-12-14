@@ -21,6 +21,7 @@ from app.services.ingestion import ingest_document_content
 from app.services.vector_store import (
     EmbeddingDimensionMismatchError,
     EmbeddingIdentityMismatchError,
+    UnsafeRollbackError,
     VectorStoreManager,
     reset_vector_store_manager,
 )
@@ -337,3 +338,271 @@ def test_m2_revision_change_failure_interruption_and_rollback(tmp_path, monkeypa
     existing_names = {c.name for c in restarted.client.list_collections()}
     assert "rev_col__v2_crashed" not in existing_names
     assert new_col_name in existing_names
+
+
+# ---------------------------------------------------------------------------
+# D6a: Fault-Injected Promotion/Registry/Retirement & Crash Recovery Tests
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.mocked_provider
+def test_d6a_fault_injection_promotion_registry_and_retirement_stages(mock_store_env):
+    """Inject faults in promotion, registry save, and old-chunk retirement; verify single visible version."""
+    store = VectorStoreManager(persist_dir=mock_store_env / "chroma_d6a", collection_name="d6a_col")
+    bm25 = BM25Manager(vector_store=store)
+    store.add_chunks(
+        [Document(page_content="Original v1 active clause only.", metadata={"chunk_id": "v1_0", "chunk_index": 0})],
+        _make_info("doc_v1", "policy.txt"),
+    )
+
+    # 1. Failure during promotion (`collection.update` fails)
+    with patch.object(store.collection, "update", side_effect=RuntimeError("Promotion update fault")):
+        with pytest.raises(RuntimeError, match="Promotion update fault"):
+            store.add_chunks(
+                [Document(page_content="New v2 failing promotion.", metadata={"chunk_id": "v2_0", "chunk_index": 0})],
+                _make_info("doc_v2", "policy.txt"),
+            )
+    assert store.count_chunks() == 1
+    assert [d.document_id for d in store.list_documents()] == ["doc_v1"]
+    assert bm25.search("failing promotion", top_k=3) == []
+    assert "v1 active" in bm25.search("active clause", top_k=1)[0][0].page_content
+
+    # 2. Failure during registry save BEFORE commit (`_save_registry` fails; old chunks still intact!)
+    with patch.object(store, "_save_registry", side_effect=OSError("Disk full on registry write")):
+        with pytest.raises(OSError, match="Disk full"):
+            store.add_chunks(
+                [Document(page_content="New v2 failing registry write.", metadata={"chunk_id": "v2_reg", "chunk_index": 0})],
+                _make_info("doc_v2", "policy.txt"),
+            )
+    assert store.count_chunks() == 1
+    assert [d.document_id for d in store.list_documents()] == ["doc_v1"]
+    assert bm25.search("registry write", top_k=3) == []
+    assert "v1 active" in bm25.search("active clause", top_k=1)[0][0].page_content
+
+    # 3. Failure during registry save PLUS compensating delete failure -> rollback_cleanup_pending journal, ONLY v1 visible!
+    with patch.object(store, "_save_registry", side_effect=OSError("Disk full")):
+        with patch.object(store.collection, "delete", side_effect=RuntimeError("Cleanup delete blocked")):
+            with pytest.raises(OSError, match="Disk full"):
+                store.add_chunks(
+                    [Document(page_content="Orphaned promoted v2 pending cleanup.", metadata={"chunk_id": "v2_pend", "chunk_index": 0})],
+                    _make_info("doc_v2_p", "policy.txt"),
+                )
+    assert [d.document_id for d in store.list_documents()] == ["doc_v1"]
+    assert store.count_chunks() == 1
+    assert bm25.search("pending cleanup", top_k=3) == []
+    restarted_rollback = VectorStoreManager(persist_dir=mock_store_env / "chroma_d6a", collection_name="d6a_col")
+    assert restarted_rollback.collection.count() == 1
+    assert [d.document_id for d in restarted_rollback.list_documents()] == ["doc_v1"]
+
+    # 4. Exact D6a fault: failure during old-chunk retirement AFTER promotion + registry commit
+    bm25_after = BM25Manager(vector_store=restarted_rollback)
+    with patch.object(restarted_rollback.collection, "delete", side_effect=RuntimeError("Retire delete fault")):
+        written = restarted_rollback.add_chunks(
+            [Document(page_content="Committed v2 active clause after retire fault.", metadata={"chunk_id": "v2_ret", "chunk_index": 0})],
+            _make_info("doc_v2", "policy.txt"),
+        )
+    assert written == 1
+    # Exactly ONE logical version (`doc_v2`) is visible even though old physical v1 chunk wasn't deleted yet!
+    assert [d.document_id for d in restarted_rollback.list_documents()] == ["doc_v2"]
+    assert restarted_rollback.count_chunks() == 1
+    assert bm25_after.search("Original v1", top_k=3) == []
+    assert "Committed v2" in bm25_after.search("retire fault", top_k=1)[0][0].page_content
+    assert all("Committed v2" in d.page_content for d, _ in restarted_rollback.similarity_search_with_score("policy", top_k=5))
+
+    # Restarting executes pending `committed_retire_pending` journal and deletes orphaned physical v1 chunks
+    restarted_clean = VectorStoreManager(persist_dir=mock_store_env / "chroma_d6a", collection_name="d6a_col")
+    assert restarted_clean.collection.count() == 1
+    assert [d.document_id for d in restarted_clean.list_documents()] == ["doc_v2"]
+
+
+@pytest.mark.mocked_provider
+def test_d6a_restart_recovery_mid_commit_and_delete_all_versions(mock_store_env):
+    """Verify journal recovery when crash occurs before vs after old-chunk retirement and delete cleans all."""
+    chroma_dir = mock_store_env / "chroma_d6a_rec"
+    store = VectorStoreManager(persist_dir=chroma_dir, collection_name="d6a_rec")
+    bm25 = BM25Manager(vector_store=store)
+    store.add_chunks(
+        [Document(page_content="Old v1 retention policy.", metadata={"chunk_id": "v1_0", "chunk_index": 0})],
+        _make_info("doc_v1", "retention.txt"),
+    )
+
+    # Simulate physical stale v2 chunk + crash in `committed_retire_pending`
+    old_id = store.collection.get(include=[])["ids"][0]
+    from app.services.embeddings import get_embeddings_model
+    v2_emb = get_embeddings_model().embed_documents(["New v2 retention policy."])
+    v2_chroma_id = "doc_v2__v_ver2abc__chunk_0"
+    v2_rec = _make_info("doc_v2", "retention.txt").model_dump()
+    v2_rec["doc_version"] = "ver2abc"
+    store.collection.upsert(
+        ids=[v2_chroma_id],
+        embeddings=v2_emb,
+        documents=["New v2 retention policy."],
+        metadatas=[{
+            "chunk_id": "doc_v2_chunk_0",
+            "document_id": "doc_v2",
+            "filename": "retention.txt",
+            "chunk_index": 0,
+            "total_chunks": 1,
+            "start_char": 0,
+            "end_char": 24,
+            "doc_version": "ver2abc",
+            "chunk_status": "active",
+        }],
+    )
+    store._save_op_journal({
+        "status": "committed_retire_pending",
+        "new_doc_id": "doc_v2",
+        "new_version": "ver2abc",
+        "new_filename": "retention.txt",
+        "new_record": v2_rec,
+        "staged_chroma_ids": [v2_chroma_id],
+        "old_doc_ids": ["doc_v1"],
+        "old_chroma_ids": [old_id],
+        "old_records": {"doc_v1": store._registry["doc_v1"]},
+    })
+
+    recovered = VectorStoreManager(persist_dir=chroma_dir, collection_name="d6a_rec")
+    # Journal recovery must be idempotent on repeated invocations
+    recovered._recover_interrupted_replacement_if_needed()
+    bm25_rec = BM25Manager(vector_store=recovered)
+    assert recovered.collection.count() == 1
+    assert [d.document_id for d in recovered.list_documents()] == ["doc_v2"]
+    assert "New v2" in bm25_rec.search("retention", top_k=2)[0][0].page_content
+
+    # Register an unrelated distinct document sharing the same filename directly to verify delete isolation
+    unrelated_emb = get_embeddings_model().embed_documents(["Unrelated separate clause sharing filename."])
+    recovered.collection.upsert(
+        ids=["doc_unrelated__chunk_0"],
+        embeddings=unrelated_emb,
+        documents=["Unrelated separate clause sharing filename."],
+        metadatas=[{
+            "chunk_id": "doc_unrelated_chunk_0",
+            "document_id": "doc_unrelated",
+            "filename": "retention.txt",
+            "chunk_index": 0,
+            "total_chunks": 1,
+            "start_char": 0,
+            "end_char": 44,
+            "doc_version": "unrel1",
+            "chunk_status": "active",
+        }],
+    )
+    unrel_info = _make_info("doc_unrelated", "retention.txt").model_dump()
+    unrel_info["doc_version"] = "unrel1"
+    recovered._registry["doc_unrelated"] = unrel_info
+    recovered._save_registry(strict=True)
+
+    # Delete removes doc_v2 without deleting unrelated doc_unrelated sharing the same filename
+    ok, deleted = recovered.delete_document("doc_v2")
+    assert ok and deleted == 1
+    assert [d.document_id for d in recovered.list_documents()] == ["doc_unrelated"]
+    assert bm25_rec.search("New v2", top_k=2) == []
+    assert len(bm25_rec.search("Unrelated separate clause", top_k=2)) == 1
+
+
+# ---------------------------------------------------------------------------
+# D6b: Safe Migration Rollback, Registry Sync, Pinning & CLI Tests
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.mocked_provider
+def test_d6b_rollback_registry_pinning_newer_doc_refusal_and_cli(tmp_path, monkeypatch, clean_singletons):
+    """Verify D6b rollback restores registry, suppresses auto-remigration, protects newer docs, and works via CLI."""
+    from scripts.manage_migration import main as migration_cli
+
+    chroma_dir = tmp_path / "chroma_d6b"
+    monkeypatch.setenv("EMBEDDING_PROVIDER", "mock")
+    monkeypatch.setenv("EMBEDDING_DIM", "384")
+    monkeypatch.setenv("EMBEDDING_MODEL_REVISION", "rev-1")
+    reset_settings()
+    reset_embeddings_cache()
+
+    s1 = VectorStoreManager(persist_dir=chroma_dir, collection_name="d6b_col", auto_migrate=False)
+    s1.add_chunks(
+        [Document(page_content="Baseline pre-migration document A.", metadata={"chunk_id": "a0", "chunk_index": 0})],
+        _make_info("doc_a", "a.txt"),
+    )
+
+    # Migrate rev-1 -> rev-2
+    monkeypatch.setenv("EMBEDDING_MODEL_REVISION", "rev-2")
+    reset_settings()
+    s2 = VectorStoreManager(persist_dir=chroma_dir, collection_name="d6b_col", auto_migrate=True)
+    migrated_name = s2.collection_name
+    assert migrated_name.startswith("d6b_col__v2_")
+
+    # Add doc B post-migration under rev-2
+    s2.add_chunks(
+        [Document(page_content="Post-migration document B added under rev-2.", metadata={"chunk_id": "b0", "chunk_index": 0})],
+        _make_info("doc_b", "b.txt"),
+    )
+    assert len(s2.list_documents()) == 2
+
+    # Attempting rollback while env is still rev-2 MUST explicitly refuse (doc B cannot be embedded for rev-1 without matching env!)
+    with pytest.raises(UnsafeRollbackError, match="post-migration document"):
+        s2.rollback_migration()
+    assert migration_cli(["rollback", "--persist-dir", str(chroma_dir), "--collection", "d6b_col"]) == 1
+
+    # Switch active env back to rev-1 so rev-1 is active & compatible -> rollback preserves doc B by re-embedding into d6b_col!
+    monkeypatch.setenv("EMBEDDING_MODEL_REVISION", "rev-1")
+    reset_settings()
+    assert migration_cli(["rollback", "--persist-dir", str(chroma_dir), "--collection", "d6b_col", "--json"]) == 0
+
+    restarted_ok = VectorStoreManager(persist_dir=chroma_dir, collection_name="d6b_col", auto_migrate=True)
+    assert restarted_ok.collection_name == "d6b_col"
+    assert sorted(d.document_id for d in restarted_ok.list_documents()) == ["doc_a", "doc_b"]
+    assert restarted_ok.count_chunks() == 2
+
+    # Subsequent indexing after rollback succeeds cleanly
+    restarted_ok.add_chunks(
+        [Document(page_content="Post-rollback document C.", metadata={"chunk_id": "c0", "chunk_index": 0})],
+        _make_info("doc_c", "c.txt"),
+    )
+    assert restarted_ok.count_chunks() == 3
+
+    # Verify rollback pinning prevents automatic remigration if restarted with rev-2!
+    monkeypatch.setenv("EMBEDDING_MODEL_REVISION", "rev-2")
+    reset_settings()
+    with pytest.raises(EmbeddingIdentityMismatchError, match="Automatic remigration is suppressed"):
+        VectorStoreManager(persist_dir=chroma_dir, collection_name="d6b_col", auto_migrate=True)
+
+    # Status CLI reports mismatch cleanly; explicit migrate unpins and migrates
+    assert migration_cli(["status", "--persist-dir", str(chroma_dir), "--collection", "d6b_col"]) == 2
+    assert migration_cli(["migrate", "--persist-dir", str(chroma_dir), "--collection", "d6b_col", "--json"]) == 0
+    post_explicit = VectorStoreManager(persist_dir=chroma_dir, collection_name="d6b_col", auto_migrate=True)
+    assert post_explicit.inspect_collection_embedding_state()["rollback_pinned"] is False
+    assert post_explicit.count_chunks() == 3
+
+    # Also verify explicit --discard-newer flag when unsafe rollback is intentionally forced + deletion propagation & crash recovery
+    post_explicit.add_chunks(
+        [Document(page_content="Ephemeral doc D.", metadata={"chunk_id": "d0", "chunk_index": 0})],
+        _make_info("doc_d", "d.txt"),
+    )
+    assert migration_cli(["rollback", "--persist-dir", str(chroma_dir), "--collection", "d6b_col", "--discard-newer", "--json"]) == 0
+    after_discard = VectorStoreManager(persist_dir=chroma_dir, collection_name="d6b_col", check_compatibility=False)
+    assert sorted(d.document_id for d in after_discard.list_documents()) == ["doc_a", "doc_b", "doc_c"]
+
+    # Simulated interrupted rollback (`status == rollback_in_progress`) leaves pointer & registry synchronized on restart
+    s_json = json.loads((chroma_dir / "d6b_col__state.json").read_text(encoding="utf-8"))
+    s_json["migration"] = {
+        "status": "rollback_in_progress",
+        "source_collection": "d6b_col",
+        "target_collection": s_json.get("previous_collection"),
+        "started_at": "2026-12-14T00:00:00Z",
+        "completed_at": None,
+        "error": None,
+    }
+    (chroma_dir / "d6b_col__state.json").write_text(json.dumps(s_json), encoding="utf-8")
+    recovered_rb = VectorStoreManager(persist_dir=chroma_dir, collection_name="d6b_col", check_compatibility=False)
+    assert recovered_rb.inspect_collection_embedding_state()["migration_state"]["status"] == "recovered_aborted_rollback"
+    assert sorted(d.document_id for d in recovered_rb.list_documents()) == ["doc_a", "doc_b", "doc_c"]
+
+    # Post-migration delete propagates consistently across rollback instead of resurrecting deleted docs
+    monkeypatch.setenv("EMBEDDING_MODEL_REVISION", "rev-2")
+    reset_settings()
+    assert migration_cli(["migrate", "--persist-dir", str(chroma_dir), "--collection", "d6b_col", "--json"]) == 0
+    post_mig2 = VectorStoreManager(persist_dir=chroma_dir, collection_name="d6b_col", auto_migrate=False)
+    ok_del, _ = post_mig2.delete_document("doc_c")
+    assert ok_del
+    rb_del = post_mig2.rollback_migration()
+    assert rb_del["propagated_deleted_docs"] == 1
+    assert sorted(d.document_id for d in post_mig2.list_documents()) == ["doc_a", "doc_b"]

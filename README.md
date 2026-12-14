@@ -7,7 +7,7 @@
 [![Embeddings](https://img.shields.io/badge/Embeddings-all--MiniLM--L6--v2%20(384d)-blue.svg)](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2)
 [![Hybrid Search](https://img.shields.io/badge/Hybrid-BM25%20%2B%20RRF-blueviolet.svg)](https://github.com/dorianbrown/rank_bm25)
 [![Cross--Encoder](https://img.shields.io/badge/Reranker-TinyBERT--L--2--v2-yellowgreen.svg)](https://huggingface.co/cross-encoder/ms-marco-TinyBERT-L-2-v2)
-[![Tests](https://img.shields.io/badge/Pytest-77%20Passed-brightgreen.svg)](https://docs.pytest.org/)
+[![Tests](https://img.shields.io/badge/Pytest-82%20Passed-brightgreen.svg)](https://docs.pytest.org/)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 A local, single-user **Retrieval-Augmented Generation (RAG)** service built with FastAPI, Streamlit, ChromaDB, synchronized Okapi BM25, Reciprocal Rank Fusion ($k=60$), `sentence-transformers/all-MiniLM-L6-v2` (384-d) embeddings, and `cross-encoder/ms-marco-TinyBERT-L-2-v2` reranking. Both the authenticated REST API and the SQuAD v2.0 retrieval benchmarks execute through the **same shared `app/services/` retrieval pipeline**.
@@ -22,13 +22,13 @@ A local, single-user **Retrieval-Augmented Generation (RAG)** service built with
   * **Reciprocal Rank Fusion (RRF) & Linear Fusion:** Combines dense and BM25 rank lists (`RRF_K=60`, `RETRIEVAL_CANDIDATE_POOL=20`).
   * **Cross-Encoder Reranker:** Strict `cross-encoder/ms-marco-TinyBERT-L-2-v2` scoring (`STRICT_MODEL_LOADING=true`, no silent fallback to lexical heuristics).
 * **Security Boundary & Resource Limits:**
-  * **API Authentication (`app/api/auth.py`):** Bearer token / `X-API-Key` protection (`hmac.compare_digest` against `APP_ACCESS_TOKEN`) across all document, query, evaluation, benchmark, configuration, and telemetry endpoints. Unauthenticated `GET /health` returns only liveness metadata.
+  * **Early ASGI Authentication & Streamed Body Bounds (`app/main.py`, `app/api/auth.py`):** `EarlyAuthAndBodyLimitMiddleware` checks Bearer / `X-API-Key` credentials (`hmac.compare_digest` against `APP_ACCESS_TOKEN`) **before** FastAPI/Starlette multipart parsing or reading streamed upload bodies (`401`/`503`), and enforces both `Content-Length` and chunked/streamed ASGI `receive()` byte limits (`413` on overshoot). Unauthenticated `GET /health` returns only liveness metadata.
   * **Loopback & Explicit CORS:** Defaults to `APP_HOST=127.0.0.1`, `.streamlit/config.toml` `address="127.0.0.1"`, explicit `CORS_ALLOWED_ORIGINS` (`http://127.0.0.1:8501,http://localhost:8501`), and `CORS_ALLOW_CREDENTIALS=false`.
   * **Bounded Streaming Uploads:** `read_upload_bounded_to_temp()` checks extensions before buffering, streams uploads in 64 KiB chunks into staging files, aborts mid-stream at `MAX_UPLOAD_SIZE_MB` (HTTP `413`), enforces `MAX_PDF_PAGES=200` and `MAX_EXTRACTED_TEXT_CHARS=2,000,000`, and removes staging files in `finally` blocks.
 * **Data Integrity, Identity Validation & Recoverable Migration (`app/services/vector_store.py`):**
-  * **Staged Document Replacement:** Replacement documents are parsed, chunked, and embedded *before* touching existing chunks; replacement batches stage under `"chunk_status": "staging"` inside process-local `threading.RLock()`, promote to `"active"` after count verification, and clean up staging IDs cleanly on partial failure without losing the original document. Because chunk promotion runs strictly before retiring old version IDs, an interruption during promotion never destroys the prior valid document version.
+  * **Op-Journaled Staged Document Replacement (D6a):** Replacement documents are parsed, chunked, and embedded *before* touching existing chunks; batches stage under `"chunk_status": "staging"`, promote to `"active"`, commit `documents_registry.json` (`os.replace`) **before** retiring old version IDs, and record a durable write-ahead journal (`<collection>__op_journal.json`). `is_chunk_active_version()` guarantees at most one logical version is visible across ChromaDB and `BM25Manager` even if retirement fails or crashes (`committed_retire_pending` / `rollback_cleanup_pending`), while `delete_document()` removes all matching versions.
   * **Full 9-Field Embedding Identity:** Persists `embedding_provider`, `embedding_model`, `embedding_model_revision`, `embedding_implementation_type`, `embedding_execution_mode` (`"real"` vs `"mock"`), `embedding_dim`, `embedding_normalize`, `preprocessing_version`, and `embedding_schema_version=2`, preventing silent mixing of `mock` and `real` 384-d vectors.
-  * **Versioned Collection Migration & Rollback:** Builds and verifies a versioned replacement collection (`<base>__v2_<id>`), switches `<collection>__state.json` atomically via `os.replace`, retains `previous_collection` for `rollback_migration()`, and recovers safely from interrupted migrations. Locking is **process-local** (single-worker `--workers 1` only); multi-process or distributed ACID transactions are not claimed for embedded ChromaDB.
+  * **Versioned Migration, Registry Snapshot Rollback & Pinning (D6b):** `migrate_collection_embeddings()` builds and verifies a versioned collection (`<base>__v2_<id>`) while saving per-collection registry snapshots (`collection_registries`). `rollback_migration()` (or `scripts/manage_migration.py rollback`) restores both collection and registry, carries forward compatible post-migration documents or refuses unsafe rollbacks (`UnsafeRollbackError` unless `--discard-newer`), and sets `rollback_pinned=true` to stop restart settings from silently re-migrating. Locking is **process-local** (`threading.RLock()`, single-worker `--workers 1` only); distributed ACID transactions are not claimed.
 * **Calibrated Abstention & Provider Integrity:**
   * **Combined Retrieval Abstention Gate (`app/services/retrieval.py`):** Applies `SIMILARITY_SCORE_THRESHOLD=0.05` (calibrated on 1k dev split) with semantic/lexical corroboration (`ABSTENTION_MIN_DENSE_SCORE=0.28` or `ABSTENTION_MIN_LEXICAL_OVERLAP=0.20`), returning `answer_status="retrieval_abstention"` cleanly for insufficient evidence.
   * **Strict OpenAI Timeouts & Redaction:** Both `ChatOpenAI` (`LLM_REQUEST_TIMEOUT_S=30.0`, `LLM_MAX_RETRIES=2`) and `TimedOpenAIEmbeddings` (`EMBEDDING_REQUEST_TIMEOUT_S=30.0`, `EMBEDDING_MAX_RETRIES=2`) fail explicitly with redacted error messages and zero silent fallback to mock providers.
@@ -151,7 +151,7 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000
 streamlit run frontend/streamlit_app.py --server.address 127.0.0.1 --server.port 8501
 ```
 
-**Deployment Scope Note:** This application is built as a **local single-user engineering platform**. If deploying via Docker (binding `0.0.0.0` inside a container), publish only loopback host ports (`-p 127.0.0.1:8000:8000`) or place an authenticating HTTPS reverse proxy in front of it. Network-facing or multi-user deployments require TLS termination, multi-tenant authorization/RBAC, per-user rate limiting, and dedicated identity management (not implemented here).
+**Deployment Scope Note:** This application is built as a **local single-user engineering platform** (`uvicorn app.main:app --workers 1`). If deploying via Docker (binding `0.0.0.0` inside a container), publish only loopback host ports (`-p 127.0.0.1:8000:8000`) or place an authenticating HTTPS reverse proxy in front of it with an explicit request-body cap (for example, nginx `client_max_body_size 26m;` matching `MAX_UPLOAD_SIZE_MB=25` + framing overhead). Network-facing or multi-user deployments require TLS termination, multi-tenant authorization/RBAC, per-user rate limiting, and dedicated identity management (not implemented here).
 
 ### REST API Endpoints (11 OpenAPI Paths / 12 Operations)
 | Method | Endpoint | Auth | Purpose |
@@ -203,7 +203,8 @@ Threshold parameters (`threshold=0.05`, `min_dense=0.28` or `min_lex=0.20`) were
 * **Fresh 2k Disjoint Held-Out (`threshold=0.20` legacy vs `0.05 + corroboration`):**
   * Answerable false-refusal rate dropped from **12.00% (`24/200`) -> 10.00% (`20/200`)**, increasing effective application P@1 from **77.50% -> 79.00%** (pre-abstention ranking P@1: `84.50%`).
   * **Out-of-domain (OOD) abstention:** **92.00% (`46/50`)**.
-  * **Adversarial entity-matched SQuAD unanswerable abstention:** **18.00% (`9/50`)** (`3.00%` `3/100` on 5k regression run, confirming that retrieval scores alone cannot reliably decline all unanswerable questions without downstream LLM/entailment checks).
+  * **Adversarial entity-matched SQuAD unanswerable abstention:** Declined from **22.00% (`11/50`)** at legacy threshold `0.20` to **18.00% (`9/50`)** at calibrated `0.05` (`3.00%` `3/100` on 5k regression run, confirming retrieval scores alone cannot reliably decline all entity-matched unanswerable questions).
+  * **Verification Disclosures:** The 1k-dev threshold calibration procedure (`0.05` + corroboration) was not independently reproduced via an automated sweep script; fresh 2k abstention figures were verified from aggregate CSV artifacts (`abstention_mechanism_evaluation.csv`, without per-query rows); and live OpenAI execution remains pending API credentials.
 
 See [`BENCHMARK_REPRODUCTION_GUIDE.md`](BENCHMARK_REPRODUCTION_GUIDE.md) for reproduction scripts and exact metric tables.
 
@@ -211,24 +212,41 @@ See [`BENCHMARK_REPRODUCTION_GUIDE.md`](BENCHMARK_REPRODUCTION_GUIDE.md) for rep
 
 ## Migration & Rollback Instructions
 
-1. **Inspect Collection Identity:** Call `VectorStoreManager(auto_migrate=False).inspect_collection_embedding_state()` to review the 9 persisted embedding identity fields and `<collection>__state.json`.
-2. **Controlled Versioned Migration:** Initialize `VectorStoreManager(auto_migrate=True)` (or call `migrate_collection_embeddings()`). A timestamped filesystem backup (`<persist_dir>_backup_<tag>_<utc>`) is written first; a new versioned collection (`<base>__v2_<id>`) is populated and verified (count, document ID preservation, and a live query probe); `<collection>__state.json` switches atomically via `os.replace`; `BM25Manager` invalidates and rebuilds automatically; and `previous_collection` is retained on disk.
-3. **Instant Rollback:** Point `.env` back to the prior embedding identity (`provider`/`model`/`revision`/`dim`) and call `store.rollback_migration()`. The active pointer switches back to `previous_collection` and resynchronizes BM25 without re-embedding.
-4. **Crash Recovery:** On startup after an interrupted migration (`status == "in_progress"`), `_recover_interrupted_migration_if_needed()` keeps the intact `active_collection` active and deletes incomplete staging collections automatically.
+Manage embedding migrations and rollbacks cleanly via the administrative CLI (`scripts/manage_migration.py`):
+
+```bash
+# Inspect active collection identity, state pointers, rollback pin, and post-migration drift
+python scripts/manage_migration.py status
+
+# Perform explicit backup + versioned migration (clears any prior rollback pin)
+python scripts/manage_migration.py migrate --tag manual
+
+# Safe rollback: restores previous collection + matching document registry, carries newer compatible docs forward,
+# pins rollback_pinned=true to suppress automatic restart remigration, or refuses with UnsafeRollbackError
+python scripts/manage_migration.py rollback
+
+# Explicit override if post-migration docs cannot be re-embedded under target settings
+python scripts/manage_migration.py rollback --discard-newer
+```
+
+1. **Inspect Collection Identity:** `scripts/manage_migration.py status` (or `VectorStoreManager(auto_migrate=False).inspect_collection_embedding_state()`) reports the 9 persisted embedding identity fields, `<collection>__state.json`, and any `post_migration_doc_drift`.
+2. **Controlled Versioned Migration:** `migrate` writes a timestamped filesystem backup (`<persist_dir>_backup_<tag>_<utc>`), populates and verifies a new versioned collection (`<base>__v2_<id>`), snapshots `collection_registries`, switches `<collection>__state.json` atomically via `os.replace`, invalidates `BM25Manager`, and retains `previous_collection`.
+3. **Registry-Safe Pinned Rollback:** Reconfigure `.env` to match `previous_collection`'s embedding identity (if post-migration documents need re-embedding into the prior collection) and run `rollback`. Both the active collection pointer and `documents_registry.json` restore together, post-migration additions are preserved by re-embedding into the target collection when compatible, and `rollback_pinned=true` prevents restarting with old settings from silently re-migrating back. Unsafe rollbacks that would silently drop newer documents raise `UnsafeRollbackError` unless `--discard-newer` is explicitly passed.
+4. **Crash Recovery:** On startup after an interrupted migration (`status == "in_progress"`) or replacement (`<base>__op_journal.json`), `_recover_interrupted_migration_if_needed()` and `_recover_interrupted_replacement_if_needed()` keep valid committed state intact and clean up incomplete staging or pending retirement chunks automatically.
 
 ---
 
 ## Automated Tests & Production Coverage
 
 Executed cleanly on Windows 11 / Python 3.12.14 (`pytest -v --cov=app --cov-branch`, isolated temp storage protecting `data/chroma/`):
-* **Full Regression Suite:** **`77 passed, 0 failed`** in `176.67s` (`pytest -v --cov=app --cov-branch`)
-  * Model-independent unit & mocked provider tests (`pytest -v -m "not real_models"`): **59 passed** in `39.30s`
-  * Real pretrained neural model integration tests (`pytest -v -m "real_models"`): **18 passed** in `32.02s`
+* **Full Regression Suite:** **`82 passed, 0 failed`** in `89.73s` (`pytest -v --cov=app --cov-branch`)
+  * Model-independent unit & mocked provider tests (`pytest -v -m "not real_models"`): **64 passed** in `56.82s`
+  * Real pretrained neural model integration tests (`pytest -v -m "real_models"`): **18 passed** in `51.25s`
   * Streamlit startup smoke test (`streamlit.testing.v1.AppTest`): **passed** (0 exceptions)
 * **Production Code Coverage (`app/` only, tests excluded):**
-  * **Statements:** **82.07%** (`1,877 / 2,287` statements covered)
-  * **Branches:** **65.42%** (`386 / 590` branches covered)
-  * **Combined (`coverage.py` line + branch):** **78.66%** (`(1,877 + 386) / (2,287 + 590) = 2,263 / 2,877`)
+  * **Statements:** **81.09%** (`2,196 / 2,708` statements covered)
+  * **Branches:** **65.57%** (`497 / 758` branches covered)
+  * **Combined (`coverage.py` line + branch):** **77.70%** (`(2,196 + 497) / (2,708 + 758) = 2,693 / 3,466`)
 
 ---
 

@@ -1,6 +1,6 @@
 # Testing & Evaluation Report
 
-**Date:** December 13, 2026
+**Date:** December 14, 2026
 **Environment:** Windows 11 (`Windows-11-10.0.26300-SP0`), 12 CPU cores, Python 3.12.14 (`.venv`), CPU PyTorch inference
 
 ---
@@ -11,19 +11,19 @@ All test executions isolate ChromaDB, uploads, evaluation outputs, and telemetry
 
 | Execution Mode | Command | Result | Duration |
 |---|---|---|---|
-| **Complete Suite + Branch Coverage** | `pytest -v --cov=app --cov-branch` | **77 passed, 0 failed** | `176.67s` |
-| **Model-Independent / Mocked Suite** | `pytest -v -m "not real_models"` | **59 passed, 18 deselected** | `39.30s` |
-| **Real Neural Model Integration Suite** | `pytest -v -m "real_models"` | **18 passed, 59 deselected** | `32.02s` |
-| **Streamlit Startup Smoke Check** | `streamlit.testing.v1.AppTest` | **Passed** (0 exceptions, sidebar rendered) | `<5s` |
+| **Complete Suite + Branch Coverage** | `pytest -v --cov=app --cov-branch` | **82 passed, 0 failed** | `89.73s` |
+| **Model-Independent / Mocked Suite** | `pytest -v -m "not real_models"` | **64 passed, 18 deselected** | `56.82s` |
+| **Real Neural Model Integration Suite** | `pytest -v -m "real_models"` | **18 passed, 64 deselected** | `51.25s` |
+| **Streamlit Startup Smoke Check** | `streamlit.testing.v1.AppTest` | **Passed** (`0` exceptions, sidebar rendered) | `<5s` |
 | **Live External OpenAI API** | *(No live API key used)* | **Pending credentials** | — |
 | **Linux / WSL Verification** | `wsl --status` | **Inaccessible** (`Wsl/E_ACCESSDENIED`) | — |
 
 ### Production Code Coverage (`app/` Package Only, Tests & Scripts Excluded)
 
-Measured via `pytest-cov` (`coverage.py 7.18.0`) during the full 77-test pass (`176.67s`):
-- **Total Statements:** `2,287` | **Covered Statements:** `1,877` (**`82.07%`** statement coverage)
-- **Total Branches:** `590` | **Covered Branches:** `386` (**`65.42%`** branch coverage; `128` partial, `204` missed)
-- **Combined (`coverage.py` Stmt + Branch):** **`78.66%`** (`(1,877 + 386) / (2,287 + 590) = 2,263 / 2,877`)
+Measured via `pytest-cov` (`coverage.py` line+branch) during the full 82-test pass (`89.73s`):
+- **Total Statements:** `2,708` | **Covered Statements:** `2,196` (**`81.09%`** statement coverage)
+- **Total Branches:** `758` | **Covered Branches:** `497` (**`65.57%`** branch coverage; `155` partial)
+- **Combined (`coverage.py` Stmt + Branch):** **`77.70%`** (`(2,196 + 497) / (2,708 + 758) = 2,693 / 3,466`)
 
 ### Regression Test Coverage by Audit Finding
 - **H1 (API Auth & Loopback):** Unauthenticated `401` checks across all 11 protected route operations, `X-API-Key` validation, fail-closed `503` when `APP_ACCESS_TOKEN` is unset, `APP_ENV=production` token enforcement, public `/health` redaction, and `APP_HOST=127.0.0.1` default (`test_security_and_limits.py`, `test_api.py`).
@@ -33,6 +33,9 @@ Measured via `pytest-cov` (`coverage.py 7.18.0`) during the full 77-test pass (`
 - **L1 (Explicit CORS):** Configured origin acceptance, unauthorized origin rejection, and wildcard `*` / credential validation errors (`test_security_and_limits.py`).
 - **L2 (Bounded Upload Limits):** Small upload, exact 1 MiB limit, mid-stream >1 MiB abort (`413`), invalid extension rejection before buffering, interrupted stream cleanup, malformed PDF & PDF page limit rejection, and zero leftover `.staging_*` files (`test_security_and_limits.py`).
 - **L3 (OpenAI Embeddings Timeouts & Retries):** Mocked `request_timeout` + `max_retries` constructor inspection, timeout `504`, rate limit `503`, secret redaction, and document preservation (`test_abstention_and_providers.py`).
+- **D6a (Op-Journaled Replacement & Single-Version Read Guard):** Fault injection across staging `upsert`, promotion `update`, pre-commit registry write (`_save_registry`), cleanup delete failure (`rollback_cleanup_pending`), and post-commit old-chunk retirement failure (`committed_retire_pending`), plus idempotent restart recovery and collision-safe multi-version `delete_document()` (`test_replacement_and_migration.py`).
+- **D6b (Registry-Restoring Pinned Migration Rollback & CLI):** Consistent `collection` + `documents_registry.json` rollback, `rollback_pinned` suppression of restart remigration, preservation/re-embedding of compatible post-migration documents, deletion propagation across rollback, `rollback_in_progress` mid-rollback crash recovery, explicit `UnsafeRollbackError` refusal on incompatible newer documents, `--discard-newer` override, and `scripts/manage_migration.py` CLI (`test_replacement_and_migration.py`).
+- **D7 (Early ASGI Auth & Streamed Chunked Upload Limits):** Raw ASGI verification proving unauthenticated `/documents/upload` aborts at `401` before `MultiPartParser.parse` or reading body frames, and chunked uploads without `Content-Length` abort mid-stream at HTTP `413` (`test_security_and_limits.py`).
 
 ---
 
@@ -70,3 +73,8 @@ Measured via `pytest-cov` (`coverage.py 7.18.0`) during the full 77-test pass (`
 | `fresh_2k_disjoint_heldout` | **Calibrated (`0.05` + corr)** | **10.00%** (`20/200`) | **90.00%** | 84.50% -> **79.00%** | 98.00% -> **86.50%** | 0.8991 -> **0.8221** | 18.0% (`9/50`) | **92.0%** (`46/50`) |
 | `5k_regression_only` *(Examined)* | Legacy (`0.20`) | 9.20% (`46/500`) | 90.80% | 77.20% -> 72.80% | 93.20% -> 85.00% | 0.8465 -> 0.7827 | 4.0% (`4/100`) | — |
 | `5k_regression_only` *(Examined)* | **Calibrated (`0.05` + corr)** | **5.80%** (`29/500`) | **94.20%** | 77.40% -> **75.00%** | 93.40% -> **87.60%** | 0.8485 -> **0.8057** | 3.0% (`3/100`) | — |
+
+### Methodological & Verification Disclosures
+- **Linear Fusion vs TinyBERT Trade-off:** On the 5,000-passage split, Linear Fusion (`77.40%` P@1, `58.02 ms` P50) ties full TinyBERT reranking (`77.40%` P@1, `127.06 ms` P50) at lower median latency (`Hit@5`: `90.60%` vs `93.40%`; `MRR@10`: `0.8310` vs `0.8485`).
+- **Adversarial Abstention Decline (`22% -> 18%`):** On the fresh 2k held-out split, adversarial SQuAD unanswerable abstention dropped from `22.0%` (`11/50` legacy `0.20`) to `18.0%` (`9/50` calibrated `0.05`).
+- **Verification Scope:** The 1k-dev threshold calibration procedure was not independently reproduced via an automated sweep script; fresh 2k abstention metrics were verified from aggregate CSV artifacts (`abstention_mechanism_evaluation.csv`, without saved per-query rows); and live OpenAI execution remains pending credentials.
